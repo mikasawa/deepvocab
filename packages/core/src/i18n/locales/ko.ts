@@ -840,7 +840,7 @@ export const localePack: LocalePack = {
       naiveVsCraft: {
         naive: 'SVG viewBox 기준으로 flexbox 중앙 정렬해 재생 아이콘이 왼쪽으로 쏠린다.',
         craft:
-          '삼각형을 너비의 약 8% 오른쪽으로 보정하고, 글리프별 보정값을 아이콘 컴포넌트에 내장한다.',
+          '삼각형을 너비의 약 1/6만큼 오른쪽으로 보정하고, 글리프별 보정값을 아이콘 컴포넌트에 내장한다.',
       },
       insteadOf: [
         '버튼 아이콘이 가운데가 아닌 것 같아요',

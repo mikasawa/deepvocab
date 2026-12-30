@@ -930,7 +930,7 @@ export const localePack: LocalePack = {
         naive:
           'Icône centrée au flexbox par son viewBox : le triangle Lecture tire à gauche, le chevron colle au texte.',
         craft:
-          'Triangle décalé à droite d’environ 8 % de sa largeur, écarts icône-texte calibrés par glyphe dans le composant.',
+          'Triangle décalé à droite d’environ 1/6 de sa largeur, écarts icône-texte calibrés par glyphe dans le composant.',
       },
       insteadOf: [
         'les boutons ont l’air décentrés',

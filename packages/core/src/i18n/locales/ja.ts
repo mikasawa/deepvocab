@@ -878,7 +878,7 @@ export const localePack: LocalePack = {
       naiveVsCraft: {
         naive: 'SVGのviewBoxをflexboxで機械的に中央揃えし、再生マークが左に寄って見える。',
         craft:
-          '三角形を幅の約8%右へオフセットし、アイコンごとの視覚補正をコンポーネント自体に内蔵する。',
+          '三角形を幅の約1/6右へオフセットし、アイコンごとの視覚補正をコンポーネント自体に内蔵する。',
       },
       insteadOf: [
         'ボタンの中心がズレて見える',

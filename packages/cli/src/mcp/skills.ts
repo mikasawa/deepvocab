@@ -31,11 +31,12 @@ function isDeepVocabSkill(markdown: string): boolean {
 }
 
 /**
- * Our `SKILL.md` for a script in `here`, or `null`. The single-file bundle gets dropped into all
+ * Our skill's files for a script in `here`, or `null`: `SKILL.md` and what is in `references/`. The single-file bundle gets dropped into all
  * kinds of folders, so a `SKILL.md` nearby proves nothing: it has to sit in our own package or
- * right beside the bundle, where the README puts it, and it has to name itself `deepvocab`.
+ * right beside the bundle, where the README puts it, and it has to name itself `deepvocab`. A copy
+ * that lacks a file it links to is skipped: an agent would follow the link and find nothing.
  */
-export function findSkillMarkdown(here: string): string | null {
+export function findSkillFiles(here: string): Record<string, string> | null {
   // `dist/` in the npm package, `src/mcp/` when run from source.
   const packages = [path.resolve(here, '..'), path.resolve(here, '../..')].filter(isOwnPackage);
   const candidates = [
@@ -47,7 +48,14 @@ export function findSkillMarkdown(here: string): string | null {
   ];
   for (const candidate of candidates) {
     const markdown = readIfExists(candidate);
-    if (markdown !== null && isDeepVocabSkill(markdown)) return markdown;
+    if (markdown === null || !isDeepVocabSkill(markdown)) continue;
+    const files: Record<string, string> = { 'SKILL.md': markdown };
+    const linked = [...markdown.matchAll(/\]\((references\/[\w-]+\.md)\)/g)].map((m) => m[1] ?? '');
+    for (const file of linked) {
+      const text = readIfExists(path.join(path.dirname(candidate), file));
+      if (text !== null) files[file] = text;
+    }
+    if (linked.every((file) => file in files)) return files;
   }
   return null;
 }
@@ -59,10 +67,13 @@ export function findSkillMarkdown(here: string): string | null {
 export async function loadDeepVocabSkills(
   getVocab: () => Promise<LoadedDataset>,
 ): Promise<SkillCatalog> {
-  const diskSkill = findSkillMarkdown(path.dirname(fileURLToPath(import.meta.url)));
-  const skillMarkdown =
-    diskSkill ?? `${FALLBACK_FRONTMATTER}${renderCraftProtocol(await getVocab())}`;
-  return SkillsExtension.load(memorySkillFiles({ 'deepvocab/SKILL.md': skillMarkdown }), {
+  const files = findSkillFiles(path.dirname(fileURLToPath(import.meta.url))) ?? {
+    'SKILL.md': `${FALLBACK_FRONTMATTER}${renderCraftProtocol(await getVocab())}`,
+  };
+  const served = Object.fromEntries(
+    Object.entries(files).map(([file, text]) => [`deepvocab/${file}`, text]),
+  );
+  return SkillsExtension.load(memorySkillFiles(served), {
     strict: true,
     cacheHint: PUBLIC_CACHE_HINT,
   });
