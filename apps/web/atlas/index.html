@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>What’s wrong with it? Find the word. · DeepVocab</title>
+    <meta
+      name="description"
+      content="Every craft word with a live before and after: light, materials, type, motion, game feel and sound. Each one comes with a line to paste into your AI."
+    />
+    <script>
+      // beside a wide page the list is always there, so on its own it is only for a phone
+      if (
+        /\/atlas\/$/.test(location.pathname) &&
+        !/[?&#](?:term|lab|path|view|pack|q|domain|category)=/.test(
+          location.search + location.hash,
+        ) &&
+        matchMedia('(min-width: 861px) and (min-height: 501px)').matches
+      )
+        location.replace('../' + location.hash);
+      (function () {
+        try {
+          var t = localStorage.getItem('theme');
+          if (t !== 'light' && t !== 'dark') {
+            t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+          }
+          document.documentElement.dataset.theme = t;
+          // text waits a moment when it is about to be replaced by another language
+          var l = localStorage.getItem('locale') || navigator.language || 'en';
+          if (/[#&]lang=(?!en)/.test(location.hash) || !/^en/i.test(l))
+            document.documentElement.dataset.wait = '';
+        } catch (_) {}
+      })();
+    </script>
+    <meta name="theme-color" content="#F3F3F0" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0C0D0E" media="(prefers-color-scheme: dark)" />
+    <link rel="canonical" href="https://mikasawa.github.io/deepvocab/atlas/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="DeepVocab" />
+    <meta property="og:url" content="https://mikasawa.github.io/deepvocab/atlas/" />
+    <meta property="og:title" content="What’s wrong with it? Find the word. · DeepVocab" />
+    <meta
+      property="og:description"
+      content="Every craft word with a live before and after: light, materials, type, motion, game feel and sound. Each one comes with a line to paste into your AI."
+    />
+    <meta property="og:image" content="https://mikasawa.github.io/deepvocab/og-card.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="The same snail on the same street twice: a plastic toy on the left, lit and finished on the right."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="What’s wrong with it? Find the word. · DeepVocab" />
+    <meta
+      name="twitter:description"
+      content="Every craft word with a live before and after: light, materials, type, motion, game feel and sound. Each one comes with a line to paste into your AI."
+    />
+    <meta name="twitter:image" content="https://mikasawa.github.io/deepvocab/og-card.jpg" />
+    <meta
+      name="twitter:image:alt"
+      content="The same snail on the same street twice: a plastic toy on the left, lit and finished on the right."
+    />
+    <link
+      rel="preload"
+      href="/src/styles/fonts/manrope-latin-wght.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%230D0E10' stroke-width='3'/%3E%3Cpath d='M16 6v20' stroke='%230D0E10' stroke-width='3'/%3E%3Ccircle cx='23' cy='16' r='3.5' fill='%23E04F16'/%3E%3C/svg%3E"
+    />
+  </head>
+  <body>
+    <div class="book" data-view="index">
+      <script>
+        // a phone would paint the list first and then swap it for the page the link opens
+        if (/[?&#](?:term|lab|path|view)=/.test(location.search + location.hash))
+          document.currentScript.parentNode.dataset.view = 'word';
+      </script>
+      <!--shelf-->
+      <div id="root"></div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

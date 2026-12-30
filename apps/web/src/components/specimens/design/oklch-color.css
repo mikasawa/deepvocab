@@ -1,0 +1,80 @@
+/* A week in a planner. The two sides differ only in the colours of the events. */
+.week {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 4.2em repeat(7, minmax(0, 1fr));
+  background: var(--dv-surface);
+  color: var(--dv-ink);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+@supports (width: 1cqh) {
+  .week {
+    font-size: clamp(14px, 2.5cqh, 22px);
+  }
+}
+.week-hours {
+  position: relative;
+  margin-top: 3.2em;
+  color: var(--dv-secondary);
+  font-size: 0.85em;
+}
+.week-hours span {
+  position: absolute;
+  right: 0.8em;
+  font-size: max(13px, 1em);
+  transform: translateY(-0.2em);
+}
+/* its place belongs to the name of the side */
+.week-hours :last-child {
+  display: none;
+}
+.week-day {
+  min-width: 0;
+  display: grid;
+  grid-template-rows: 2.72em minmax(0, 1fr);
+}
+.week-day p {
+  align-self: center;
+  padding-left: 0.5em;
+  color: var(--dv-secondary);
+  white-space: nowrap;
+}
+.week-day p b {
+  margin-left: 0.15em;
+  color: var(--dv-ink);
+}
+.week-day[data-today] p,
+.week-day[data-today] p b {
+  color: var(--dv-ink);
+  font-weight: 800;
+}
+.week-day > div {
+  position: relative;
+  border-left: 1px solid var(--dv-rule);
+  background: repeating-linear-gradient(var(--dv-rule) 0 1px, transparent 1px calc(100% / 9));
+}
+.week-day span {
+  position: absolute;
+  right: 4px;
+  left: 3px;
+  overflow: hidden;
+  padding: 0.4em 0.6em;
+  border-radius: 0.35em;
+  color: #fff;
+  font-size: 1.1em;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 860px), (max-height: 500px) {
+  .week {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    font-size: 13px;
+  }
+  .week-hours,
+  .week-day:nth-of-type(n + 6) {
+    display: none;
+  }
+}

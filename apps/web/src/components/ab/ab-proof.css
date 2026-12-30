@@ -1,0 +1,98 @@
+/* An A/B proof inside the plate: the pair, and one line of controls under it. */
+.ab-view {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+}
+.ab-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--plate-bg);
+}
+.ab-split,
+.ab-live {
+  position: absolute;
+  inset: 0;
+}
+.ab-split {
+  cursor: ew-resize;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ab-split:focus-visible {
+  outline-offset: -3px;
+}
+.ab-split img,
+.ab-poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.ab-after {
+  clip-path: inset(0 0 0 var(--pos));
+}
+.ab-rule {
+  position: absolute;
+  inset: 0 auto 0 var(--pos);
+  width: 0;
+  pointer-events: none;
+}
+.ab-rule::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 -1px;
+  width: 2px;
+  background: #fff;
+  box-shadow: 0 0 0 0.5px rgba(13, 14, 16, 0.25);
+}
+.ab-scaler {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  opacity: 0;
+  transition: opacity 180ms var(--ease);
+}
+.ab-live.on .ab-scaler {
+  opacity: 1;
+}
+.ab-scaler iframe {
+  display: block;
+  border: 0;
+}
+.ab-loading {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  padding: 5px 10px;
+  border-radius: 4px;
+  background: rgba(10, 11, 13, 0.72);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+}
+.ab-deck {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 24px;
+  padding: 8px 16px;
+  color: var(--slate);
+}
+@media (max-width: 860px), (max-height: 500px) {
+  .ab-view {
+    flex: none;
+  }
+  .ab-deck {
+    padding-inline: var(--side);
+  }
+}

@@ -1,0 +1,738 @@
+/* The eye test. Tokens, header buttons and the language menu come from app.css. */
+
+body {
+  overflow: auto;
+}
+.eye {
+  --bar: 52px;
+  --caption: 156px;
+  --foot: 52px;
+  --seam: 4px;
+  --side: 32px;
+  /* A unit or function that is unknown next to a var() voids the whole declaration, so what
+     an older browser gets instead is a value of its own and not an earlier line. */
+  --screen: 100vh;
+  min-height: 100%;
+  background: var(--frame);
+}
+@supports (height: 100dvh) {
+  .eye {
+    --screen: 100dvh;
+  }
+}
+/* The paper or plastic a flat specimen is made of: always lighter than the plate behind it. */
+:root {
+  --object: #ffffff;
+}
+[data-theme='dark'] {
+  --object: #2f3034;
+}
+.eye h1,
+.eye h2,
+.eye p {
+  margin: 0;
+}
+
+/* ───────── top bar */
+.eye-top {
+  height: var(--bar);
+  padding: 0 calc(var(--side) - 10px) 0 var(--side);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+}
+.eye-top .named {
+  justify-self: start;
+}
+.eye-top .utils {
+  grid-column: 3;
+}
+.eye-progress {
+  grid-column: 2;
+  color: var(--slate);
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ───────── the two pictures */
+.eye-play {
+  height: calc(var(--screen) - var(--bar));
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) var(--caption);
+}
+.eye-panes {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--seam);
+}
+.eye-pane {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--plate-bg);
+  touch-action: manipulation;
+}
+.eye-picture,
+.eye-picture canvas,
+.eye-pick {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* A flat specimen shrinks to make room for the numbers. A scene has floor to
+   spare: it only moves up if the numbers would cover the spot to look at. */
+.eye-pane {
+  --lift: clamp(0px, var(--low, 0) * 100% - 100% + var(--foot) + 12px, var(--foot));
+}
+.eye-picture {
+  transition:
+    height 220ms var(--ease),
+    transform 220ms var(--ease);
+  transform: translateY(calc(-1 * var(--lift)));
+}
+.eye-picture[data-lifted] {
+  height: calc(100% - var(--foot));
+}
+.eye-picture canvas {
+  opacity: 0;
+}
+.eye-picture[data-ready] canvas {
+  opacity: 1;
+}
+.eye-pick:disabled {
+  opacity: 1;
+}
+/* The frame belongs to the visitor: it appears under the pointer and stays on the pick. */
+.eye-pane::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 6px solid var(--ink);
+  opacity: 0;
+  pointer-events: none;
+}
+.eye-pane[data-picked]::after {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .eye-pane:has(.eye-pick:enabled:hover)::after {
+    opacity: 1;
+    border-width: 2px;
+  }
+}
+.eye-pane:has(.eye-pick:focus-visible)::after {
+  opacity: 1;
+  border-width: 4px;
+}
+.eye-pick:focus-visible {
+  outline-offset: -6px;
+}
+@supports selector(:has(*)) {
+  .eye-pick:focus-visible {
+    outline: 0;
+  }
+}
+.eye-failed {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 0 var(--side);
+  background: var(--plate-bg);
+  text-align: center;
+  font-size: 17px;
+  font-weight: 600;
+}
+.eye-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--slate);
+  font-size: 16px;
+  font-weight: 600;
+  pointer-events: none;
+  /* Short waits stay silent. */
+  animation: eye-in 200ms 350ms both;
+}
+
+/* ───────── the reveal */
+.eye-mark {
+  position: absolute;
+  top: 22px;
+  left: 22px;
+  width: 52px;
+  height: 52px;
+  fill: var(--ink);
+  stroke: var(--on-ink);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: eye-pop 260ms cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+.eye-mark circle {
+  /* A thin edge keeps the disc visible on a scene of its own tone. */
+  stroke-width: 1.5;
+}
+.eye-mark path {
+  fill: none;
+}
+.eye-mark.is-wrong {
+  fill: var(--signal);
+}
+.eye-look {
+  position: absolute;
+  aspect-ratio: 1;
+  border: 2.5px solid var(--signal);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  animation: eye-look 420ms 80ms var(--ease) both;
+}
+/* A wrong pick loses focus for a moment, like the letter it costs. */
+.eye-pane[data-mark='wrong'] .eye-picture {
+  animation: eye-defocus 380ms ease-out both;
+}
+.eye-foot {
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--foot);
+  padding: 0 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  background: var(--frame);
+  font-weight: 600;
+  font-size: 15px;
+  animation: eye-rise 240ms var(--ease) both;
+}
+.eye-pane[data-picked] .eye-foot {
+  inset: auto 6px 6px;
+  height: calc(var(--foot) - 6px);
+  /* Level with the other pane's strip, which has no frame under it. */
+  padding: 6px 16px 0;
+}
+.eye-value {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+  line-height: 1.15;
+}
+.eye-value b {
+  font: 500 16px/1 var(--f-m);
+  white-space: nowrap;
+}
+.eye-better,
+.eye-foot input {
+  margin-left: auto;
+}
+.eye-better {
+  flex: none;
+}
+.eye-foot input {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1 1 84px;
+  min-width: 84px;
+  max-width: 240px;
+  height: 44px;
+  background: linear-gradient(var(--ink), var(--ink)) center / 100% 2px no-repeat;
+  cursor: grab;
+  touch-action: none;
+}
+.eye-foot input:active {
+  cursor: grabbing;
+}
+.eye-foot input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--signal);
+}
+.eye-foot input::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--signal);
+}
+
+/* ───────── caption: its size never changes, so neither do the pictures */
+.eye-caption {
+  position: relative;
+  padding: 0 var(--side);
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr) 232px;
+  gap: 0 40px;
+  align-items: center;
+}
+.eye-caption h1,
+.eye-term h2 {
+  font-size: 38px;
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.eye-term p {
+  margin-top: 5px;
+  color: var(--slate);
+  font-size: 16px;
+  font-weight: 600;
+}
+.eye-hint,
+.eye-note {
+  max-width: 58ch;
+  color: var(--slate);
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.eye-note {
+  color: var(--ink);
+}
+.eye-note b {
+  font-weight: 800;
+}
+.eye-note span {
+  display: block;
+  color: var(--slate);
+}
+.eye-keys {
+  justify-self: end;
+  color: var(--slate);
+  font-size: 14px;
+  font-weight: 500;
+}
+@media (hover: none) {
+  .eye-keys {
+    display: none;
+  }
+}
+.eye-solid,
+.eye-quiet {
+  min-height: 52px;
+  padding: 0 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-radius: 6px;
+  font-size: 17px;
+  font-weight: 700;
+  transition:
+    transform var(--dur) var(--ease),
+    background-color var(--dur) var(--ease);
+}
+.eye-solid {
+  background: var(--act);
+  color: var(--on-act);
+}
+.eye-quiet {
+  background: var(--hover);
+  text-decoration: none;
+}
+@media (hover: hover) {
+  .eye-solid:hover {
+    background: var(--act-hover);
+  }
+  .eye-quiet:hover {
+    background: var(--hover-2);
+  }
+}
+.eye-solid:active,
+.eye-quiet:active {
+  transform: scale(0.98);
+}
+.eye-next {
+  justify-self: end;
+}
+
+/* ───────── specimens */
+.sp {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  font-family: var(--f-d);
+}
+.sp-fill {
+  position: absolute;
+  inset: 0;
+}
+.sp-mat {
+  fill: var(--object);
+}
+.sp-ink {
+  fill: var(--ink);
+}
+.sp-on {
+  fill: var(--on-ink);
+}
+.sp-line {
+  fill: none;
+  stroke: var(--ink);
+}
+.sp-on-line {
+  fill: none;
+  stroke: var(--on-ink);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.sp-guide {
+  fill: none;
+  stroke: var(--signal);
+  stroke-width: 2.5;
+}
+.sp-signal {
+  fill: var(--signal);
+}
+.sp-time {
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.sp-figures {
+  font-weight: 600;
+}
+.sp-page {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 2.6vmin;
+  gap: 2.6cqmin;
+  background: var(--mat);
+  overflow-wrap: break-word;
+}
+.sp-page b,
+.sp-page p {
+  width: 82%;
+  width: min(82cqw, 118cqh);
+}
+.sp-page b {
+  font-size: 4.2vmin;
+  font-size: 8.4cqmin;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+.sp-page p {
+  font-size: 2.6vmin;
+  font-size: 5.1cqmin;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+/* ───────── the result */
+.eye-result {
+  max-width: 1760px;
+  min-height: calc(var(--screen) - var(--bar));
+  margin: 0 auto;
+  padding: 40px var(--side) 64px;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: start;
+  gap: 72px;
+}
+.eye-stage {
+  position: sticky;
+  top: 40px;
+}
+.eye-card {
+  display: block;
+  width: 100%;
+  max-width: calc((var(--screen) - var(--bar) - 80px) * 0.8);
+  border-radius: 6px;
+  background: var(--sunken);
+}
+.eye-verdict h1 {
+  font-size: 54px;
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.eye-verdict h1:focus {
+  outline: 0;
+}
+.eye-versus {
+  padding-top: 16px;
+  font-size: 20px;
+  font-weight: 600;
+}
+.eye-actions {
+  margin-top: 28px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.eye-verdict h2 {
+  margin-top: 52px;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+.eye-words {
+  margin: 20px 0 32px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 28px 20px;
+}
+.eye-words a {
+  text-decoration: none;
+}
+.eye-words b {
+  display: block;
+  margin-top: 9px;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+.eye-words a:hover b {
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+.eye-words p {
+  margin-top: 3px;
+  color: var(--slate);
+  font-size: 15px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+/* ───────── phone on its side: everything but the pictures shrinks */
+@media (orientation: landscape) and (max-height: 560px) {
+  .eye {
+    --bar: 40px;
+    --caption: 88px;
+    --foot: 40px;
+    --side: max(18px, env(safe-area-inset-left));
+  }
+  .eye-caption {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr) auto;
+    gap: 0 20px;
+  }
+  .eye-caption h1,
+  .eye-term h2 {
+    font-size: 22px;
+  }
+  .eye-term p {
+    margin-top: 2px;
+    font-size: 12px;
+  }
+  .eye-hint,
+  .eye-note {
+    max-width: none;
+    font-size: 13px;
+    line-height: 1.35;
+  }
+  .eye-solid,
+  .eye-quiet {
+    min-height: 44px;
+    padding: 0 18px;
+    font-size: 15px;
+  }
+  .eye-mark {
+    top: 12px;
+    left: 12px;
+    width: 32px;
+    height: 32px;
+  }
+  .eye-result {
+    padding-top: 16px;
+    gap: 28px;
+  }
+  .eye-stage {
+    top: 16px;
+  }
+  .eye-card {
+    max-width: calc((var(--screen) - var(--bar) - 32px) * 0.8);
+  }
+  .eye-verdict h1 {
+    font-size: 34px;
+  }
+}
+
+/* ───────── phone: the pictures stack */
+@media (orientation: portrait) {
+  .eye {
+    --bar: 48px;
+    --caption: calc(236px + env(safe-area-inset-bottom));
+    --foot: 44px;
+    --side: 18px;
+  }
+  .eye-top {
+    padding-right: 8px;
+    grid-template-columns: auto 1fr auto;
+    gap: 14px;
+  }
+  .eye-top .brand span:last-child,
+  .eye-top .by {
+    display: none;
+  }
+  .eye-top .utils {
+    margin: 0;
+  }
+  .eye-panes {
+    grid-template-columns: none;
+    grid-template-rows: 1fr 1fr;
+  }
+  .eye-mark {
+    top: 12px;
+    left: 12px;
+    width: 36px;
+    height: 36px;
+  }
+  .eye-pane::after {
+    border-width: 4px;
+  }
+  .eye-foot {
+    padding: 0 16px;
+    font-size: 14px;
+  }
+  .eye-pane[data-picked] .eye-foot {
+    inset: auto 4px 4px;
+    height: calc(var(--foot) - 4px);
+    padding: 4px 12px 0;
+  }
+  .eye-value b {
+    font-size: 14px;
+  }
+  .eye-caption {
+    padding: 14px var(--side) calc(14px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+  .eye-caption[data-phase='pick'] {
+    justify-content: center;
+  }
+  .eye-caption h1 {
+    font-size: 39px;
+  }
+  .eye-term {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 10px;
+  }
+  .eye-term h2 {
+    font-size: 24px;
+  }
+  .eye-term p {
+    margin: 0;
+    font-size: 14px;
+  }
+  .eye-hint {
+    font-size: 17px;
+  }
+  .eye-note {
+    font-size: 15px;
+    line-height: 1.4;
+  }
+  .eye-note span {
+    display: inline;
+  }
+  .eye-keys {
+    display: none;
+  }
+  .eye-next {
+    flex: none;
+    min-height: 48px;
+    margin-top: auto;
+    justify-self: stretch;
+  }
+  .eye-result {
+    display: block;
+  }
+  .eye-result {
+    padding-top: 0;
+  }
+  .eye-stage {
+    position: static;
+  }
+  .eye-card {
+    max-width: 520px;
+  }
+  .eye-verdict {
+    padding-top: 22px;
+  }
+  .eye-verdict h1 {
+    font-size: 36px;
+  }
+  .eye-versus {
+    padding-top: 10px;
+    font-size: 17px;
+  }
+  .eye-actions {
+    margin-top: 22px;
+  }
+  .eye-actions .eye-solid {
+    flex: 1 0 100%;
+  }
+  .eye-actions .eye-quiet {
+    flex: 1 1 0;
+    padding: 0 12px;
+    font-size: 15px;
+  }
+  .eye-verdict h2 {
+    margin-top: 40px;
+    font-size: 21px;
+  }
+}
+
+@media (max-width: 375px) {
+  .eye-note {
+    font-size: 14px;
+  }
+}
+
+@keyframes eye-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes eye-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+@keyframes eye-look {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.7);
+  }
+}
+@keyframes eye-rise {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes eye-defocus {
+  from {
+    filter: blur(14px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .eye *,
+  .eye *::before,
+  .eye *::after {
+    animation: none !important;
+  }
+}

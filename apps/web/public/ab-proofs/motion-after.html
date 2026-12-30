@@ -1,0 +1,692 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Atlas · Project Inspector</title>
+<style>
+:root{
+  --bg:#f3f2ee; --surface:#ffffff; --surface-2:#f8f7f4; --sunk:#e9e7e1; --hover:rgba(23,23,26,.035);
+  --ink:#17171a; --ink-2:#55555e; --ink-3:#8b8b94;
+  --line:rgba(23,23,26,.08); --line-2:rgba(23,23,26,.14);
+  --accent:#ff5a1f; --focus:#2f6bff;
+  --s-progress:#2f6bff; --s-review:#8a5cf5; --s-blocked:#e5484d; --s-done:#2f9e6a;
+  --shadow-rgb:20,20,30; --shade-max:.05;
+  --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0e0e10; --surface:#17171a; --surface-2:#1c1c20; --sunk:#232328; --hover:rgba(255,255,255,.03);
+    --ink:#f1f0ed; --ink-2:#a3a3ad; --ink-3:#6c6c76;
+    --line:rgba(255,255,255,.07); --line-2:rgba(255,255,255,.12);
+    --accent:#ff6a33; --focus:#6f97ff;
+    --s-progress:#5b8cff; --s-review:#a07dff; --s-blocked:#ff6369; --s-done:#3dbf82;
+    --shadow-rgb:0,0,0; --shade-max:.22;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--sans);overflow:hidden;-webkit-font-smoothing:antialiased;font-feature-settings:"tnum" 0}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.eyebrow{font:500 11px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);margin:0}
+body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
+
+/* ---------- toolbar ---------- */
+.toolbar{position:fixed;inset:0 0 auto 0;height:64px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;padding:0 20px 0 24px;border-bottom:1px solid var(--line);background:var(--bg);z-index:5}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.mark{position:relative;width:28px;height:28px;border-radius:8px;background:var(--ink);flex:none}
+.mark::after{content:"";position:absolute;right:6px;bottom:6px;width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.brand-text{display:flex;flex-direction:column;gap:4px;min-width:0}
+.brand h1{margin:0;font:600 14px/1 var(--sans);letter-spacing:-.01em;white-space:nowrap}
+.actions{display:flex;justify-content:flex-end;gap:8px}
+
+.seg{position:relative;display:inline-flex;padding:3px;background:var(--sunk);border-radius:10px}
+.seg-ind{position:absolute;top:3px;bottom:3px;left:0;width:0;border-radius:7px;background:var(--surface);box-shadow:0 1px 2px rgba(var(--shadow-rgb),.12),0 0 0 .5px rgba(var(--shadow-rgb),.08);will-change:transform,width}
+.seg button{position:relative;z-index:1;appearance:none;border:0;background:none;padding:0 18px;height:30px;border-radius:7px;font:500 13px/1 var(--sans);color:var(--ink-2);cursor:pointer}
+.seg button[aria-selected="true"]{color:var(--ink)}
+.seg button:hover{color:var(--ink)}
+
+.btn{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 13px;border-radius:9px;border:1px solid var(--line-2);background:var(--surface);font:500 13px/1 var(--sans);color:var(--ink);cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--ink);color:var(--bg);border-color:transparent}
+.btn.primary:hover{background:var(--ink);opacity:.9}
+.btn kbd{font:500 11px/1 var(--mono);padding:3px 5px;border-radius:4px;background:rgba(127,127,127,.22)}
+.led{position:relative;width:7px;height:7px;flex:none}
+.led i,.led b{position:absolute;inset:0;border-radius:50%}
+.led i{background:var(--ink-3)}
+.led b{background:var(--accent);opacity:0}
+.stress[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.stress[aria-pressed="true"] .led i{background:var(--accent)}
+
+/* ---------- canvas & tabs ---------- */
+.canvas{position:fixed;inset:64px 0 0 0;overflow:hidden}
+.track{display:flex;width:300%;height:100%;will-change:transform}
+.panel{width:33.3333%;height:100%;overflow:auto;padding:30px 40px 150px}
+.panel-inner{max-width:760px}
+.sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:18px}
+.sec-head h2{margin:8px 0 0;font:600 22px/1.15 var(--sans);letter-spacing:-.02em}
+.meter{display:flex;flex-direction:column;align-items:flex-end;gap:8px;font-size:12px;color:var(--ink-2)}
+.bar{position:relative;height:4px;border-radius:2px;background:var(--sunk);overflow:hidden}
+.bar i{position:absolute;inset:0;background:var(--ink);transform-origin:0 50%;transform:scaleX(0);will-change:transform}
+.meter .bar{width:160px}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.tasks{list-style:none;margin:0;padding:0}
+.tasks li+li{border-top:1px solid var(--line)}
+.task{appearance:none;border:0;background:none;width:100%;display:grid;grid-template-columns:16px 1fr auto 28px 12px;align-items:center;gap:16px;padding:0 18px;height:66px;text-align:left;cursor:pointer;position:relative}
+.task:hover{background:var(--hover)}
+.task:focus-visible{outline-offset:-2px;border-radius:12px}
+.task[aria-current="true"]{background:var(--surface-2)}
+.task[aria-current="true"]::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:2px;border-radius:0 2px 2px 0;background:var(--ink)}
+.t-main{display:flex;flex-direction:column;gap:4px;min-width:0}
+.t-title{font-weight:550;letter-spacing:-.005em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t-meta{font-size:12px;color:var(--ink-3)}
+.t-due{font-size:12px;color:var(--ink-2)}
+.chev{color:var(--ink-3);font-size:16px;line-height:1}
+.st{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--c);background:conic-gradient(var(--c) calc(var(--p)*1turn),transparent 0);box-shadow:inset 0 0 0 2px var(--surface)}
+.st[data-s="blocked"]{border-style:dashed;background:none}
+.av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:600 10px/1 var(--sans);letter-spacing:.02em;color:hsl(var(--h) 45% 32%);background:hsl(var(--h) 60% 90%)}
+@media (prefers-color-scheme:dark){.av{color:hsl(var(--h) 70% 80%);background:hsl(var(--h) 30% 22%)}}
+.hint{margin:16px 2px 0;font-size:12px;color:var(--ink-3)}
+.hint b{font-weight:500;color:var(--ink-2)}
+
+.feed{list-style:none;margin:0;padding:6px 0}
+.feed li{display:grid;grid-template-columns:84px 28px 1fr;gap:14px;align-items:center;padding:11px 18px}
+.feed time{font-size:12px;color:var(--ink-3)}
+.feed p{margin:0;color:var(--ink-2)}
+.feed p b{color:var(--ink);font-weight:550}
+.feed .tag{font:500 12px/1 var(--mono);color:var(--ink)}
+
+.settings{padding:20px 22px 16px;display:grid;grid-template-columns:1fr 1fr;gap:18px 28px}
+.setting label{display:flex;justify-content:space-between;align-items:baseline;font-weight:550;margin-bottom:10px}
+.setting label .mono{font-weight:500;font-size:12px;color:var(--ink-2)}
+.setting p{margin:8px 0 0;font-size:12px;color:var(--ink-3)}
+input[type=range]{width:100%;accent-color:var(--ink);margin:0}
+.curve-wrap{grid-column:1/-1;border-top:1px solid var(--line);padding-top:16px}
+.curve-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+.curve-head span{font-size:12px;color:var(--ink-2)}
+#curve{display:block;width:100%;height:80px}
+.set-foot{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding-top:16px}
+.check{display:flex;align-items:center;gap:10px;cursor:pointer}
+.check input{accent-color:var(--ink);width:15px;height:15px;margin:0}
+
+/* ---------- shade + drawer ---------- */
+.shade{position:fixed;inset:64px 0 0 0;background:rgb(var(--shadow-rgb));opacity:0;pointer-events:none;z-index:2}
+.drawer{--o:0;position:fixed;top:76px;right:12px;bottom:12px;width:392px;z-index:4;transform:translate3d(404px,0,0);will-change:transform}
+.d-inner{height:100%;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line-2);border-radius:16px;overflow:hidden;
+  box-shadow:-28px 0 64px -16px rgba(var(--shadow-rgb),calc(.22*var(--o))),-2px 0 8px rgba(var(--shadow-rgb),calc(.05*var(--o)))}
+.handle{position:absolute;left:-21px;top:calc(50% - 38px);width:22px;height:76px;padding:0;border:1px solid var(--line-2);border-right:0;border-radius:11px 0 0 11px;background:var(--surface);cursor:grab;touch-action:none;display:grid;place-items:center;box-shadow:-4px 0 12px -4px rgba(var(--shadow-rgb),.12)}
+.handle span{width:6px;height:26px;border-left:2px solid var(--ink-3);border-right:2px solid var(--ink-3);border-radius:1px;opacity:.7}
+.handle:hover span{opacity:1}
+.d-head{display:flex;align-items:center;gap:10px;height:52px;padding:0 10px 0 20px;border-bottom:1px solid var(--line);cursor:grab;touch-action:none;flex:none}
+.d-head .eyebrow{flex:1}
+.icon-btn{appearance:none;width:30px;height:30px;border-radius:8px;border:0;background:none;display:grid;place-items:center;cursor:pointer;color:var(--ink-2)}
+.icon-btn:hover{background:var(--sunk);color:var(--ink)}
+.d-body{flex:1;overflow:auto;padding:20px 20px 8px;will-change:transform}
+.d-body h2{margin:0 0 12px;font:600 19px/1.25 var(--sans);letter-spacing:-.015em}
+.chips{display:flex;gap:6px;margin-bottom:18px}
+.chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:12px;border:1px solid var(--line-2);font-size:12px;color:var(--ink-2)}
+.chip .dot{width:7px;height:7px;border-radius:50%;background:var(--c)}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px;margin:0 0 20px;padding:14px 16px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
+.fields dt{font:500 10.5px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);margin-bottom:6px}
+.fields dd{margin:0;font-size:13px;font-weight:500}
+.block{margin-bottom:20px}
+.block-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px;font-weight:550;font-size:13px}
+.block-head .mono{font-size:12px;font-weight:500;color:var(--ink-2)}
+.subs{list-style:none;margin:12px 0 0;padding:0}
+.subs label{display:flex;gap:10px;align-items:flex-start;padding:6px 0;font-size:13px;color:var(--ink-2);cursor:pointer}
+.subs input{accent-color:var(--ink);margin:2px 0 0;width:14px;height:14px;flex:none}
+.subs input:checked+span{color:var(--ink-3);text-decoration:line-through;text-decoration-color:var(--ink-3)}
+.desc{margin:0;font-size:13px;color:var(--ink-2)}
+.d-foot{flex:none;display:flex;justify-content:space-between;padding:12px 20px;border-top:1px solid var(--line);font-size:11px;color:var(--ink-3)}
+
+/* ---------- live readout ---------- */
+.readout{position:fixed;left:16px;bottom:16px;width:292px;z-index:3;padding:12px 14px 11px;border-radius:12px;background:var(--surface);border:1px solid var(--line-2);font:11px/1.2 var(--mono);font-variant-numeric:tabular-nums;color:var(--ink-2);box-shadow:0 6px 24px -10px rgba(var(--shadow-rgb),.18)}
+.ro-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;letter-spacing:.06em;color:var(--ink-3)}
+.ro-head b{font-weight:600;color:var(--ink);letter-spacing:.06em}
+#trace{display:block;width:100%;height:40px;margin-bottom:8px}
+.vmeter{position:relative;height:3px;border-radius:2px;background:var(--sunk);margin-bottom:9px}
+.vmeter::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--ink-3)}
+.vmeter i{position:absolute;left:50%;top:0;bottom:0;width:50%;background:var(--accent);transform-origin:0 50%;transform:scaleX(0);border-radius:2px}
+.ro-grid{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:5px 8px}
+.ro-grid span{color:var(--ink-3)}
+.ro-grid b{font-weight:500;color:var(--ink);text-align:right;padding-right:10px}
+.ro-foot{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);color:var(--ink-3)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</head>
+<body>
+
+<header class="toolbar">
+  <div class="brand">
+    <span class="mark" aria-hidden="true"></span>
+    <div class="brand-text">
+      <p class="eyebrow">Atlas / Sprint 14</p>
+      <h1>Motion system overhaul</h1>
+    </div>
+  </div>
+  <div class="seg" role="tablist" aria-label="Project views">
+    <span class="seg-ind" id="segInd" aria-hidden="true"></span>
+    <button role="tab" id="tab-0" aria-controls="panel-0" aria-selected="true" tabindex="0">Overview</button>
+    <button role="tab" id="tab-1" aria-controls="panel-1" aria-selected="false" tabindex="-1">Activity</button>
+    <button role="tab" id="tab-2" aria-controls="panel-2" aria-selected="false" tabindex="-1">Settings</button>
+  </div>
+  <div class="actions">
+    <button class="btn stress" id="stressBtn" aria-pressed="false" title="Flip the drawer every 220 ms">
+      <span class="led" aria-hidden="true"><i></i><b id="ledGlow"></b></span>Stress-Test Rapid Toggle
+    </button>
+    <button class="btn primary" id="toggleBtn" aria-controls="drawer" aria-expanded="false">Toggle Inspector <kbd>I</kbd></button>
+  </div>
+</header>
+
+<main class="canvas">
+  <div class="track" id="track">
+    <section class="panel" id="panel-0" role="tabpanel" aria-labelledby="tab-0">
+      <div class="panel-inner">
+        <div class="sec-head">
+          <div>
+            <p class="eyebrow">Dec 9 – Dec 20 · 4 tasks</p>
+            <h2>Tasks</h2>
+          </div>
+          <div class="meter"><span id="meterLabel">1 of 4 done</span><div class="bar"><i id="meterBar"></i></div></div>
+        </div>
+        <div class="card"><ul class="tasks" id="tasks"></ul></div>
+        <p class="hint">Click a task, or <b>drag the handle</b> on the right edge and flick it. Grab it again mid-flight to catch it.</p>
+      </div>
+    </section>
+    <section class="panel" id="panel-1" role="tabpanel" aria-labelledby="tab-1" inert>
+      <div class="panel-inner">
+        <div class="sec-head"><div><p class="eyebrow">Last 7 days</p><h2>Activity</h2></div></div>
+        <div class="card"><ul class="feed" id="feed"></ul></div>
+      </div>
+    </section>
+    <section class="panel" id="panel-2" role="tabpanel" aria-labelledby="tab-2" inert>
+      <div class="panel-inner">
+        <div class="sec-head"><div><p class="eyebrow">Shared by drawer, tabs and bars</p><h2>Motion settings</h2></div></div>
+        <div class="card settings">
+          <div class="setting">
+            <label for="resp">Response <span class="mono" id="respVal">0.38 s</span></label>
+            <input type="range" id="resp" min="0.30" max="0.50" step="0.01" value="0.38">
+            <p>Period of one undamped swing. Lower feels snappier.</p>
+          </div>
+          <div class="setting">
+            <label for="damp">Damping ratio ζ <span class="mono" id="dampVal">0.86</span></label>
+            <input type="range" id="damp" min="0.75" max="1.00" step="0.01" value="0.86">
+            <p>1.00 settles with no overshoot. Lower adds a soft bounce.</p>
+          </div>
+          <div class="curve-wrap">
+            <div class="curve-head"><span class="eyebrow">Step response</span><span class="mono" id="curveStats"></span></div>
+            <canvas id="curve" aria-label="Step response of the current spring"></canvas>
+          </div>
+          <div class="set-foot">
+            <label class="check"><input type="checkbox" id="showReadout" checked> Show live spring readout</label>
+            <button class="btn" id="resetBtn">Reset to defaults</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div class="shade" id="shade" aria-hidden="true"></div>
+
+<aside class="drawer" id="drawer" aria-label="Task inspector">
+  <button class="handle" id="handle" aria-controls="drawer" aria-expanded="false" aria-label="Inspector handle. Drag or press to open and close"><span></span></button>
+  <div class="d-inner" id="dInner" inert>
+    <header class="d-head" id="dHead">
+      <p class="eyebrow" id="dId">ATL-142</p>
+      <button class="icon-btn" id="dClose" aria-label="Close inspector">
+        <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+    </header>
+    <div class="d-body" id="dBody">
+      <h2 id="dTitle"></h2>
+      <div class="chips"><span class="chip" id="dStatus"></span><span class="chip" id="dPri"></span></div>
+      <dl class="fields">
+        <div><dt>Owner</dt><dd id="dOwner"></dd></div>
+        <div><dt>Due</dt><dd id="dDue"></dd></div>
+        <div><dt>Estimate</dt><dd id="dEst"></dd></div>
+        <div><dt>Sprint</dt><dd>Sprint 14</dd></div>
+      </dl>
+      <div class="block">
+        <div class="block-head"><span>Subtasks</span><span class="mono" id="dCount"></span></div>
+        <div class="bar"><i id="dBar"></i></div>
+        <ul class="subs" id="dSubs"></ul>
+      </div>
+      <div class="block">
+        <div class="block-head"><span>Notes</span></div>
+        <p class="desc" id="dDesc"></p>
+      </div>
+    </div>
+    <footer class="d-foot mono"><span>Drag header or handle</span><span>Esc closes</span></footer>
+  </div>
+</aside>
+
+<div class="readout" id="readout" aria-hidden="true">
+  <div class="ro-head"><span>DRAWER SPRING</span><b id="roState">CLOSED</b></div>
+  <canvas id="trace"></canvas>
+  <div class="vmeter"><i id="roVBar"></i></div>
+  <div class="ro-grid">
+    <span>x</span><b id="roX">404.0px</b>
+    <span>open</span><b id="roO">0%</b>
+    <span>v</span><b id="roV">0px/s</b>
+    <span>flips</span><b id="roR">0</b>
+  </div>
+  <div class="ro-foot" id="roParams">T 0.38s · ζ 0.86 · ω 16.5 rad/s</div>
+</div>
+<p class="sr-only" id="announce" aria-live="polite"></p>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const DEFAULTS = { response: 0.38, damping: reduceMotion ? 1 : 0.86 };
+  const params = { ...DEFAULTS };
+
+  /* ------------------------------------------------------------------
+   * Damped harmonic oscillator, unit mass:  a = -k(x - target) - c·v
+   * k = (2π/T)²,  c = 2ζ·(2π/T).  Integrated with semi-implicit Euler on
+   * fixed 1/600 s substeps. Changing `target` never touches x or v, so
+   * every retarget continues from the live position *and* velocity.
+   * ------------------------------------------------------------------ */
+  const springs = [];
+  class Spring {
+    constructor(x, eps, opts) {
+      this.x = x; this.v = 0; this.target = x; this.eps = eps; this.held = false;
+      this.fixed = !!opts;
+      this.tune(opts ? opts.response : params.response, opts ? opts.damping : params.damping);
+      springs.push(this);
+    }
+    tune(response, damping) {
+      const w = (2 * Math.PI) / response;
+      this.k = w * w; this.c = 2 * damping * w;
+    }
+    to(target) { this.target = target; wake(); return this; }
+    snap(x) { this.x = this.target = x; this.v = 0; return this; }
+    step(dt) {
+      if (this.held) return;
+      const h = 1 / 600;
+      let t = dt;
+      while (t > 1e-9) {
+        const s = t < h ? t : h;
+        this.v += (-this.k * (this.x - this.target) - this.c * this.v) * s;
+        this.x += this.v * s;
+        t -= s;
+      }
+      if (this.atRest()) { this.x = this.target; this.v = 0; }
+    }
+    atRest() { return Math.abs(this.x - this.target) < this.eps && Math.abs(this.v) < this.eps * 12; }
+  }
+
+  /* ---------------- data ---------------- */
+  const STATUS = {
+    progress: { label: 'In progress', c: 'var(--s-progress)', p: 0.5 },
+    review: { label: 'In review', c: 'var(--s-review)', p: 0.75 },
+    blocked: { label: 'Blocked', c: 'var(--s-blocked)', p: 0 },
+    done: { label: 'Done', c: 'var(--s-done)', p: 1 },
+  };
+  const tasks = [
+    { id: 'ATL-142', title: 'Replace fixed 300 ms timers in the modal stack', status: 'progress', owner: 'Mira Okafor', ini: 'MO', hue: 24, due: 'Dec 18', pri: 'P1 · High', est: '3 pts',
+      desc: 'Modal open and close still run on a 300 ms ease-out, so a second click snaps. Route both through the shared spring so a reversal continues from the live position and velocity.',
+      subs: [['Inventory every setTimeout in modal.ts', 1], ['Route open/close through the shared spring', 1], ['Keep focus trap in sync with spring rest', 1], ['Retest Esc spam in Safari', 0], ['Delete legacy duration tokens', 0]] },
+    { id: 'ATL-147', title: 'Fling-to-dismiss on the inspector drawer', status: 'review', owner: 'Jonas Weber', ini: 'JW', hue: 212, due: 'Dec 19', pri: 'P1 · High', est: '5 pts',
+      desc: 'Project the release velocity 200 ms ahead to pick open or closed, then hand that same velocity to the spring so the drawer leaves the finger without a hitch.',
+      subs: [['Sample pointer velocity over the last 80 ms', 1], ['Rubber-band past both edges', 1], ['Project the release target', 1], ['Hand velocity to the spring', 1], ['Touch QA on tablet', 0]] },
+    { id: 'ATL-151', title: 'Tune the segmented control indicator spring', status: 'blocked', owner: 'Ana Lima', ini: 'AL', hue: 152, due: 'Dec 17', pri: 'P2 · Medium', est: '2 pts',
+      desc: 'The indicator overshoots on long jumps from Overview to Settings. Blocked until the motion token review picks the shared damping ratio.',
+      subs: [['Measure overshoot at ζ 0.75', 1], ['Pick the shared damping token', 0], ['Snapshot tests for indicator width', 0]] },
+    { id: 'ATL-139', title: 'Write the motion tokens reference', status: 'done', owner: 'Sam Reyes', ini: 'SR', hue: 278, due: 'Dec 12', pri: 'P3 · Low', est: '1 pt',
+      desc: 'Response and damping pairs for drawers, tabs and toasts, each with a step-response plot generated from the same integrator the app runs.',
+      subs: [['Draft the token table', 1], ['Add step-response plots', 1], ['Review with design', 1]] },
+  ];
+  const feed = [
+    ['09:41', 'JW', 212, '<b>Jonas Weber</b> moved <span class="tag">ATL-147</span> to In review'],
+    ['09:12', 'MO', 24, '<b>Mira Okafor</b> checked “Keep focus trap in sync with spring rest”'],
+    ['Yesterday', 'AL', 152, '<b>Ana Lima</b> marked <span class="tag">ATL-151</span> blocked: waiting on damping token'],
+    ['Yesterday', 'SR', 278, '<b>Sam Reyes</b> closed <span class="tag">ATL-139</span>'],
+    ['Dec 14', 'MO', 24, '<b>Mira Okafor</b> commented on <span class="tag">ATL-142</span>: “Second click now reverses mid-flight.”'],
+    ['Dec 13', 'JW', 212, '<b>Jonas Weber</b> created <span class="tag">ATL-147</span>'],
+  ];
+
+  /* ---------------- elements ---------------- */
+  const drawerEl = $('drawer'), dInner = $('dInner'), dBody = $('dBody'), handle = $('handle'), dHead = $('dHead');
+  const toggleBtn = $('toggleBtn'), stressBtn = $('stressBtn'), shade = $('shade'), ledGlow = $('ledGlow');
+  const tabs = [$('tab-0'), $('tab-1'), $('tab-2')], panels = [$('panel-0'), $('panel-1'), $('panel-2')];
+  const segInd = $('segInd'), trackEl = $('track');
+  const DRAWER_W = 392, MARGIN = 12, CLOSED = DRAWER_W + MARGIN; // translateX when fully parked off-screen
+
+  /* ---------------- springs ---------------- */
+  const drawer = new Spring(CLOSED, 0.05);
+  const segX = new Spring(0, 0.05), segW = new Spring(0, 0.05);
+  const trackS = new Spring(0, 0.0005);
+  const dBar = new Spring(0, 0.0005), meterBar = new Spring(0, 0.0005);
+  const swap = new Spring(0, 0.02);
+  const led = new Spring(0, 0.002, { response: 0.22, damping: 1 });
+
+  /* ---------------- render list ---------------- */
+  const tasksEl = $('tasks');
+  tasksEl.innerHTML = tasks.map((t, i) => {
+    const s = STATUS[t.status];
+    return `<li><button class="task" data-i="${i}" aria-controls="drawer">
+      <span class="st" data-s="${t.status}" style="--c:${s.c};--p:${s.p}" aria-hidden="true"></span>
+      <span class="t-main"><span class="t-title">${t.title}</span><span class="t-meta"><span class="mono">${t.id}</span> · ${s.label} · <span data-meta="${i}"></span></span></span>
+      <span class="t-due mono">${t.due}</span>
+      <span class="av" style="--h:${t.hue}" title="${t.owner}">${t.ini}</span>
+      <span class="chev" aria-hidden="true">›</span></button></li>`;
+  }).join('');
+  $('feed').innerHTML = feed.map(([time, ini, hue, html]) =>
+    `<li><time class="mono">${time}</time><span class="av" style="--h:${hue}" aria-hidden="true">${ini}</span><p>${html}</p></li>`).join('');
+  const taskBtns = Array.from(tasksEl.querySelectorAll('.task'));
+
+  const doneCount = (t) => t.subs.filter((s) => s[1]).length;
+  function refreshMeta() {
+    tasks.forEach((t, i) => { tasksEl.querySelector(`[data-meta="${i}"]`).textContent = `${doneCount(t)} of ${t.subs.length} subtasks`; });
+    const done = tasks.filter((t) => t.status === 'done').length;
+    $('meterLabel').textContent = `${done} of ${tasks.length} done`;
+    meterBar.to(done / tasks.length);
+  }
+
+  /* ---------------- inspector content ---------------- */
+  let selected = 0;
+  function fillInspector(i) {
+    const t = tasks[i], s = STATUS[t.status];
+    $('dId').textContent = `Inspector · ${t.id}`;
+    $('dTitle').textContent = t.title;
+    $('dStatus').innerHTML = `<span class="dot" style="--c:${s.c}"></span>${s.label}`;
+    $('dPri').textContent = t.pri;
+    $('dOwner').textContent = t.owner; $('dDue').textContent = t.due; $('dEst').textContent = t.est;
+    $('dDesc').textContent = t.desc;
+    $('dSubs').innerHTML = t.subs.map((s2, j) =>
+      `<li><label><input type="checkbox" data-j="${j}" ${s2[1] ? 'checked' : ''}><span>${s2[0]}</span></label></li>`).join('');
+    updateSubCount();
+  }
+  function updateSubCount() {
+    const t = tasks[selected];
+    $('dCount').textContent = `${doneCount(t)} / ${t.subs.length}`;
+    dBar.to(doneCount(t) / t.subs.length);
+  }
+  $('dSubs').addEventListener('change', (e) => {
+    const j = +e.target.dataset.j;
+    tasks[selected].subs[j][1] = e.target.checked ? 1 : 0;
+    updateSubCount(); refreshMeta();
+  });
+  function selectTask(i, animate) {
+    if (animate && i !== selected) { swap.x = 16; swap.to(0); } // offset kick; swap keeps its own velocity
+    selected = i;
+    taskBtns.forEach((b, k) => b.setAttribute('aria-current', k === i ? 'true' : 'false'));
+    fillInspector(i);
+  }
+
+  /* ---------------- drawer state ---------------- */
+  let reversals = 0;
+  const isOpen = () => drawer.target === 0;
+  function setOpen(next, fromStress) {
+    if (!fromStress) stopStress();
+    const target = next ? 0 : CLOSED;
+    if (target !== drawer.target && !drawer.atRest()) reversals++; // retarget while still moving
+    drawer.to(target);
+    toggleBtn.setAttribute('aria-expanded', String(next));
+    handle.setAttribute('aria-expanded', String(next));
+    dInner.inert = !next;
+    if (!fromStress) $('announce').textContent = next ? `Inspector open: ${tasks[selected].title}` : 'Inspector closed';
+  }
+
+  taskBtns.forEach((b) => b.addEventListener('click', () => {
+    const i = +b.dataset.i;
+    if (i === selected && isOpen()) { setOpen(false); return; }
+    selectTask(i, isOpen());
+    setOpen(true);
+  }));
+  toggleBtn.addEventListener('click', () => setOpen(!isOpen()));
+  $('dClose').addEventListener('click', () => setOpen(false));
+
+  /* ---------------- stress test ---------------- */
+  let stressTimer = 0;
+  function flipForStress() {
+    setOpen(!isOpen(), true);
+    led.x = 1; led.v = 0; led.to(0);
+  }
+  function startStress() {
+    stressBtn.setAttribute('aria-pressed', 'true');
+    flipForStress();
+    stressTimer = setInterval(flipForStress, 220);
+    wake();
+  }
+  function stopStress() {
+    if (!stressTimer) return;
+    clearInterval(stressTimer); stressTimer = 0;
+    stressBtn.setAttribute('aria-pressed', 'false');
+  }
+  stressBtn.addEventListener('click', () => (stressTimer ? stopStress() : startStress()));
+
+  /* ---------------- pointer drag + fling ---------------- */
+  const BAND = 56, BAND_K = 0.55;
+  const band = (d) => BAND * (1 - 1 / (1 + (d * BAND_K) / BAND));
+  const unband = (y) => (BAND / BAND_K) * (1 / (1 - Math.min(y, BAND * 0.999) / BAND) - 1);
+  const rubber = (raw) => (raw < 0 ? -band(-raw) : raw > CLOSED ? CLOSED + band(raw - CLOSED) : raw);
+  const unrubber = (x) => (x < 0 ? -unband(-x) : x > CLOSED ? CLOSED + unband(x - CLOSED) : x);
+
+  let drag = null;
+  function velocity(samples, now) {
+    const recent = samples.filter((s) => now - s.t <= 80);
+    if (recent.length < 2) return 0;
+    const a = recent[0], b = recent[recent.length - 1];
+    const dt = (b.t - a.t) / 1000;
+    return dt > 0.004 ? (b.x - a.x) / dt : 0;
+  }
+  function onDown(e) {
+    if (e.button !== 0 || drag) return;
+    if (e.currentTarget === dHead && e.target.closest('button')) return;
+    stopStress();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    drag = { id: e.pointerId, el: e.currentTarget, x0: e.clientX, start: unrubber(drawer.x), moved: false,
+      samples: [{ t: e.timeStamp, x: drawer.x }] };
+    drawer.held = true; drawer.v = 0; // caught mid-flight: the finger owns it now
+    wake();
+  }
+  function onMove(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x0;
+    if (!drag.moved) {
+      if (Math.abs(dx) < 4) return;
+      drag.moved = true; document.body.classList.add('dragging');
+    }
+    const x = rubber(drag.start + dx);
+    drag.samples.push({ t: e.timeStamp, x });
+    if (drag.samples.length > 24) drag.samples.shift();
+    drawer.x = x;
+    drawer.v = velocity(drag.samples, e.timeStamp);
+    wake();
+  }
+  function onUp(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d = drag; drag = null;
+    document.body.classList.remove('dragging');
+    drawer.held = false;
+    if (!d.moved) {
+      if (d.el === handle && e.type === 'pointerup') { drawer.v = 0; setOpen(!isOpen()); }
+      else { drawer.to(drawer.target); }
+      return;
+    }
+    d.samples.push({ t: e.timeStamp, x: drawer.x });
+    const v = clamp(velocity(d.samples, e.timeStamp), -7000, 7000);
+    const projected = drawer.x + v * 0.2; // where it would coast to in ~200 ms
+    drawer.v = v;                          // velocity hand-off: spring starts at finger speed
+    setOpen(projected < CLOSED / 2);
+  }
+  [handle, dHead].forEach((el) => {
+    el.addEventListener('pointerdown', onDown);
+    el.addEventListener('pointermove', onMove);
+    el.addEventListener('pointerup', onUp);
+    el.addEventListener('pointercancel', onUp);
+  });
+  handle.addEventListener('click', (e) => { if (e.detail === 0) setOpen(!isOpen()); }); // keyboard activation only
+
+  /* ---------------- tabs ---------------- */
+  let tab = 0;
+  function selectTab(i, focus, instant) {
+    tab = i;
+    tabs.forEach((b, k) => { b.setAttribute('aria-selected', String(k === i)); b.tabIndex = k === i ? 0 : -1; });
+    panels.forEach((p, k) => { p.inert = k !== i; });
+    const b = tabs[i];
+    if (instant) { segX.snap(b.offsetLeft); segW.snap(b.offsetWidth); trackS.snap(i); render(); }
+    else { segX.to(b.offsetLeft); segW.to(b.offsetWidth); trackS.to(i); }
+    if (focus) b.focus();
+    if (i === 2) requestAnimationFrame(drawCurve);
+  }
+  tabs.forEach((b, i) => b.addEventListener('click', () => selectTab(i)));
+  document.querySelector('.seg').addEventListener('keydown', (e) => {
+    const map = { ArrowRight: (tab + 1) % 3, ArrowLeft: (tab + 2) % 3, Home: 0, End: 2 };
+    if (e.key in map) { e.preventDefault(); selectTab(map[e.key], true); }
+  });
+
+  /* ---------------- keyboard ---------------- */
+  document.addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const typing = e.target.matches('input[type=text],textarea,[contenteditable]');
+    if (e.key === 'Escape') { if (isOpen() || stressTimer) setOpen(false); }
+    else if (!typing && (e.key === 'i' || e.key === 'I') && !e.repeat) setOpen(!isOpen());
+  });
+
+  /* ---------------- settings ---------------- */
+  const resp = $('resp'), damp = $('damp');
+  function applyParams() {
+    params.response = +resp.value; params.damping = +damp.value;
+    $('respVal').textContent = `${params.response.toFixed(2)} s`;
+    $('dampVal').textContent = params.damping.toFixed(2);
+    springs.forEach((s) => { if (!s.fixed) s.tune(params.response, params.damping); });
+    const w = (2 * Math.PI) / params.response;
+    $('roParams').textContent = `T ${params.response.toFixed(2)}s · ζ ${params.damping.toFixed(2)} · ω ${w.toFixed(1)} rad/s`;
+    drawCurve();
+  }
+  resp.addEventListener('input', applyParams);
+  damp.addEventListener('input', applyParams);
+  $('resetBtn').addEventListener('click', () => { resp.value = DEFAULTS.response; damp.value = DEFAULTS.damping; applyParams(); });
+  $('showReadout').addEventListener('change', (e) => { $('readout').hidden = !e.target.checked; });
+
+  /* ---------------- canvases ---------------- */
+  let colors = {};
+  function readColors() {
+    const cs = getComputedStyle(document.documentElement);
+    ['--ink', '--ink-3', '--line', '--line-2', '--accent', '--sunk'].forEach((k) => { colors[k] = cs.getPropertyValue(k).trim(); });
+    const sh = parseFloat(cs.getPropertyValue('--shade-max'));
+    colors.shade = Number.isFinite(sh) ? sh : 0.05;
+  }
+  function fitCanvas(cv) {
+    const dpr = window.devicePixelRatio || 1, r = cv.getBoundingClientRect();
+    const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w: r.width, h: r.height };
+  }
+  function drawCurve() {
+    const cv = $('curve');
+    if (!cv.getBoundingClientRect().width) return;
+    const { ctx, w, h } = fitCanvas(cv);
+    ctx.clearRect(0, 0, w, h);
+    const sim = new Spring(0, 1e-4); springs.pop(); // throwaway probe, same integrator
+    sim.target = 1;
+    const span = 1.2, dt = 1 / 600, pts = [];
+    let peak = 0, settle = 0;
+    for (let t = 0; t <= span + 1e-9; t += dt) {
+      pts.push([t, sim.x]);
+      peak = Math.max(peak, sim.x);
+      if (Math.abs(sim.x - 1) > 0.02) settle = t;
+      sim.step(dt);
+    }
+    const pad = 6, y = (v) => h - pad - (v / 1.25) * (h - pad * 2), x = (t) => (t / span) * w;
+    ctx.strokeStyle = colors['--line-2']; ctx.lineWidth = 1; ctx.setLineDash([3, 4]);
+    ctx.beginPath(); ctx.moveTo(0, y(1)); ctx.lineTo(w, y(1)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(0, y(0)); ctx.lineTo(w, y(0)); ctx.strokeStyle = colors['--line']; ctx.stroke();
+    ctx.strokeStyle = colors['--ink']; ctx.lineWidth = 1.75; ctx.beginPath();
+    pts.forEach(([t, v], i) => (i ? ctx.lineTo(x(t), y(v)) : ctx.moveTo(x(t), y(v))));
+    ctx.stroke();
+    ctx.strokeStyle = colors['--accent']; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x(settle), y(0)); ctx.lineTo(x(settle), y(1.15)); ctx.stroke();
+    ctx.fillStyle = colors['--accent']; ctx.beginPath(); ctx.arc(x(settle), y(1), 3, 0, Math.PI * 2); ctx.fill();
+    $('curveStats').textContent = `overshoot ${(Math.max(0, peak - 1) * 100).toFixed(1)}% · settles (2%) in ${settle.toFixed(2)} s`;
+  }
+
+  const trace = [];
+  const TRACE_SPAN = 3000;
+  function drawTrace(now) {
+    const { ctx, w, h } = fitCanvas($('trace'));
+    ctx.clearRect(0, 0, w, h);
+    while (trace.length && now - trace[0].t > TRACE_SPAN) trace.shift();
+    const X = (t) => w - ((now - t) / TRACE_SPAN) * w, Y = (o) => h - 3 - o * (h - 6);
+    ctx.strokeStyle = colors['--line']; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(0, Y(0) + 0.5); ctx.lineTo(w, Y(0) + 0.5); ctx.moveTo(0, Y(1) - 0.5); ctx.lineTo(w, Y(1) - 0.5); ctx.stroke();
+    if (trace.length < 2) return;
+    ctx.strokeStyle = colors['--accent']; ctx.globalAlpha = 0.55; ctx.setLineDash([2, 3]); ctx.beginPath();
+    trace.forEach((s, i) => { const yy = Y(s.g); if (i) { ctx.lineTo(X(s.t), Y(trace[i - 1].g)); ctx.lineTo(X(s.t), yy); } else ctx.moveTo(X(s.t), yy); });
+    ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+    ctx.strokeStyle = colors['--ink']; ctx.lineWidth = 1.5; ctx.beginPath();
+    trace.forEach((s, i) => (i ? ctx.lineTo(X(s.t), Y(s.o)) : ctx.moveTo(X(s.t), Y(s.o))));
+    ctx.stroke();
+  }
+
+  /* ---------------- frame loop ---------------- */
+  const ro = { x: $('roX'), v: $('roV'), o: $('roO'), r: $('roR'), s: $('roState'), vb: $('roVBar') };
+  const fmt = (n, d) => (n < 0 ? '−' : '') + Math.abs(n).toFixed(d);
+  function render(now) {
+    const x = drawer.x, o = clamp(1 - x / CLOSED, 0, 1);
+    drawerEl.style.transform = `translate3d(${x.toFixed(2)}px,0,0)`;
+    drawerEl.style.setProperty('--o', o.toFixed(3));
+    shade.style.opacity = (o * colors.shade).toFixed(3);
+    segInd.style.transform = `translate3d(${segX.x.toFixed(2)}px,0,0)`;
+    segInd.style.width = `${segW.x.toFixed(2)}px`;
+    trackEl.style.transform = `translate3d(${(-trackS.x * 100 / 3).toFixed(4)}%,0,0)`;
+    panels.forEach((p, i) => { p.style.opacity = (1 - Math.min(1, Math.abs(trackS.x - i)) * 0.7).toFixed(3); });
+    $('dBar').style.transform = `scaleX(${clamp(dBar.x, 0, 1.1).toFixed(4)})`;
+    $('meterBar').style.transform = `scaleX(${clamp(meterBar.x, 0, 1.1).toFixed(4)})`;
+    dBody.style.transform = `translate3d(0,${swap.x.toFixed(2)}px,0)`;
+    dBody.style.opacity = (1 - clamp(swap.x / 16, 0, 1) * 0.75).toFixed(3);
+    ledGlow.style.opacity = clamp(led.x, 0, 1).toFixed(3);
+    ledGlow.style.transform = `scale(${(1 + led.x * 1.4).toFixed(3)})`;
+
+    if ($('readout').hidden || now === undefined) return;
+    ro.x.textContent = `${fmt(x, 1)}px`;
+    ro.v.textContent = `${fmt(drawer.v, 0)}px/s`;
+    ro.o.textContent = `${Math.round(o * 100)}%`;
+    ro.r.textContent = String(reversals);
+    ro.s.textContent = drag && drag.moved ? 'HELD' : drawer.atRest() ? (isOpen() ? 'OPEN' : 'CLOSED') : isOpen() ? 'OPENING' : 'CLOSING';
+    ro.vb.style.transform = `scaleX(${clamp(drawer.v / 4000, -1, 1).toFixed(4)})`;
+    trace.push({ t: now, o, g: isOpen() ? 1 : 0 });
+    drawTrace(now);
+  }
+
+  let raf = 0, last = 0, busyUntil = 0;
+  function wake() {
+    if (raf) return;
+    last = performance.now();
+    raf = requestAnimationFrame(frame);
+  }
+  function frame(now) {
+    const dt = clamp((now - last) / 1000, 0, 1 / 30); // clamp: tab switches never teleport the sim
+    last = now;
+    let busy = !!drag || !!stressTimer;
+    for (const s of springs) { s.step(dt); if (!s.atRest()) busy = true; }
+    render(now);
+    if (busy) busyUntil = now + TRACE_SPAN + 200; // keep tracing until the plot has flattened
+    raf = now < busyUntil ? requestAnimationFrame(frame) : 0;
+  }
+
+  /* ---------------- boot ---------------- */
+  readColors();
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readColors(); drawCurve(); render(performance.now()); });
+  selectTask(0, false);
+  refreshMeta();
+  dBar.snap(dBar.target); meterBar.snap(meterBar.target);
+  selectTab(0, false, true);
+  applyParams();
+  wake();
+})();
+</script>
+</body>
+</html>

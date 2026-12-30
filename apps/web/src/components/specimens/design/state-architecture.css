@@ -1,0 +1,784 @@
+/* State Architecture: one night of a robot that mows, in one dashboard and in four screens. */
+.sa {
+  --grass-long: #6f9f5e;
+  --grass-up: #a9cf86;
+  --grass-down: #8fbd70;
+  --chalk: #ffffff;
+  --verge: #7fa866;
+  --shell: #f1efe6;
+  --tyre: #2b3230;
+}
+[data-theme='dark'] .sa {
+  --grass-long: #28503f;
+  --grass-up: #4d8c62;
+  --grass-down: #3e7852;
+  --chalk: #dfe9dc;
+  --verge: #1f3f35;
+}
+.sa svg {
+  display: block;
+}
+.sa button {
+  appearance: none;
+  border: 0;
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-align: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+/* The names of the two sides stand where neither screen has a button. */
+.sa .pl-tag {
+  top: 8px;
+  right: 8px;
+  bottom: auto;
+  left: auto;
+}
+
+/* ───────── from above */
+.sa-pitch {
+  width: 100%;
+  height: 100%;
+}
+.sa-pitch[data-night] {
+  --grass-long: #1d4a3b;
+  --grass-up: #4b9166;
+  --grass-down: #37784f;
+  --chalk: #d5e6d3;
+}
+.sa-long {
+  fill: var(--grass-long);
+}
+.sa-up {
+  fill: var(--grass-up);
+}
+.sa-down {
+  fill: var(--grass-down);
+}
+.sa-lines {
+  fill: none;
+  stroke: var(--chalk);
+  stroke-width: 0.55;
+}
+.sa-shell {
+  fill: var(--shell);
+}
+.sa-wheel {
+  fill: var(--tyre);
+}
+.sa-cone {
+  fill: #ffeeb0;
+  opacity: 0.42;
+}
+.sa-hog-top {
+  fill: #8f5f3c;
+}
+.sa-hog-top ellipse {
+  fill: #f3d7ad;
+}
+
+/* ───────── before: everything, always, and a small word that changes */
+.sa-dash {
+  --card: var(--dv-surface);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: auto minmax(0, 1.5fr) auto minmax(0, 1fr) / repeat(6, minmax(0, 1fr));
+  gap: 0.6em;
+  padding: 0.8em;
+  background: var(--dv-rule);
+  font-size: 13px;
+  font-size: max(13px, 0.86em);
+  font-weight: 600;
+  line-height: 1.25;
+}
+[data-theme='dark'] .sa-dash {
+  --card: #1c1e23;
+  background: #0f1012;
+}
+.sa-dash header {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  min-height: 28px;
+  padding-left: 0.3em;
+}
+.sa-dash header b {
+  font-size: 1.3em;
+  letter-spacing: -0.03em;
+}
+.sa-dash time,
+.sa-stat,
+.sa-state p,
+.sa-week p,
+.sa-log p {
+  color: var(--dv-secondary);
+}
+.sa-card {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0.7em 0.8em;
+  border-radius: 0.6em;
+  background: var(--card);
+}
+.sa-map {
+  grid-column: span 4;
+  padding: 0;
+  background: var(--verge);
+}
+.sa-state {
+  grid-column: span 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.4em;
+}
+.sa-chip {
+  padding: 0.12em 0.6em;
+  border-radius: 1em;
+  background: var(--dv-press-2);
+}
+.sa-chip[data-is='question'] {
+  background: #f0b93a;
+  color: #14100c;
+}
+.sa-state svg {
+  flex: 0 1 auto;
+  min-height: 0;
+  width: 100%;
+  fill: none;
+  stroke: var(--dv-press-2);
+  stroke-width: 7;
+}
+.sa-ring {
+  stroke: #4c9a6b;
+}
+.sa-state p {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+}
+.sa-dash :is(.sa-state, .sa-stat) b {
+  color: var(--dv-ink);
+}
+.sa-stat {
+  grid-column: span 2;
+}
+.sa-stat b {
+  display: block;
+  font-size: 1.5em;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+.sa-week,
+.sa-log,
+.sa-do {
+  grid-column: span 2;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45em;
+}
+.sa-week div {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.35em;
+}
+.sa-week i {
+  flex: 1;
+  border-radius: 2px;
+  background: #5b8fc0;
+}
+.sa-log li {
+  line-height: 1.2;
+}
+.sa-log li + li {
+  margin-top: 0.4em;
+}
+.sa .sa-do button {
+  flex: 1;
+  min-height: 0;
+  border-radius: 0.45em;
+  background: var(--dv-press-2);
+}
+.sa .sa-do button:first-child {
+  background: #3d8a5c;
+  color: #fff;
+}
+.sa-do {
+  padding: 0.6em;
+}
+
+/* ───────── after: every moment is its own screen */
+.sa-after,
+.sa-screen,
+.sa-scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.sa-after {
+  outline: none;
+  overflow: hidden;
+}
+.sa-screen {
+  overflow: hidden;
+  animation: sa-in 420ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+@keyframes sa-in {
+  from {
+    opacity: 0;
+    transform: scale(1.025);
+  }
+}
+.sa-say {
+  position: relative;
+  padding: 1.5em 1.7em 0;
+}
+.sa h3 {
+  font-weight: 750;
+  letter-spacing: -0.045em;
+  line-height: 1;
+  text-wrap: balance;
+}
+.sa-say h3 {
+  max-width: 88%;
+  font-size: 3.1em;
+}
+
+.sa h3:lang(ja) {
+  word-break: auto-phrase;
+}
+
+/* a question */
+.sa-ask {
+  background: #12222c;
+  color: #fff;
+}
+.sa-ask time {
+  display: block;
+  margin-bottom: 0.45em;
+  font-size: 1.15em;
+  font-weight: 650;
+}
+.sa-answers {
+  position: absolute;
+  inset: auto 1.4em 1.4em;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.7em;
+}
+.sa .sa-answers button {
+  min-height: 3em;
+  padding: 0.3em 0.5em;
+  border-radius: 0.5em;
+  background: #f4f1e6;
+  color: #10201d;
+  font-size: 1.42em;
+  line-height: 1.05;
+}
+.sa .sa-answers button:first-child {
+  background: #ff6a33;
+  color: #14100c;
+}
+.sa-answers button:active {
+  filter: brightness(0.9);
+}
+.sa .sa-screen button:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+
+/* at work */
+.sa-work {
+  display: flex;
+  flex-direction: column;
+  background: #12332b;
+  color: #f1f5ec;
+}
+.sa-work h3 {
+  max-width: none;
+  font-size: 4.6em;
+}
+.sa-work h3 span {
+  font-size: 0.4em;
+  letter-spacing: -0.03em;
+}
+.sa-work p {
+  margin-top: 0.5em;
+  color: #a9c5b4;
+  font-size: 1.15em;
+  font-weight: 600;
+}
+.sa-work .sa-pitch {
+  flex: 1;
+  min-height: 0;
+  padding: 0.8em 1em 1em;
+}
+
+/* at rest */
+.sa-rest {
+  --sky: #dfe9e6;
+  --sun: #fff7dc;
+  background: var(--sky);
+  color: #17302b;
+}
+.sa-rest p {
+  margin-top: 0.55em;
+  font-size: 1.25em;
+  font-weight: 600;
+}
+.sa .sa-rest button {
+  margin-top: 0.7em;
+  padding: 0.2em 0;
+  background: none;
+  font-size: 1.05em;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.25em;
+}
+
+/* a closer look: the one that may be dense */
+.sa-look {
+  display: grid;
+  grid-template: auto minmax(0, 1.75fr) minmax(0, 1fr) / minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: 0.9em 1em;
+  padding: 1.5em 1.5em 1em;
+  background: var(--dv-plate);
+}
+.sa-look h3 {
+  grid-column: 1 / -1;
+  max-width: 84%;
+  font-size: 1.9em;
+}
+.sa-look .sa-pitch {
+  border-radius: 0.5em;
+  background: var(--verge);
+}
+.sa-look ol {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.sa .sa-look li button {
+  width: 100%;
+  padding: 0.4em 0.7em;
+  border-radius: 0.4em;
+  background: none;
+  color: var(--dv-secondary);
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: left;
+}
+.sa .sa-look li button[aria-pressed='true'] {
+  background: var(--dv-press);
+  color: var(--dv-ink);
+}
+.sa-look li time {
+  display: block;
+  font-weight: 750;
+}
+.sa .sa-look li button[data-stop] time {
+  color: var(--dv-accent);
+}
+/* The battery over the lanes of the night, on one clock. */
+.sa-strip {
+  --lanes: 2.1em;
+  --foot: 1.6em;
+  grid-column: 1 / -1;
+  position: relative;
+}
+.sa-strip svg {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: calc(100% - var(--lanes) - var(--foot) - 3px);
+  overflow: visible;
+  fill: var(--dv-press);
+}
+.sa-strip svg path + path {
+  fill: none;
+  stroke: var(--dv-secondary);
+  stroke-width: 2.5;
+  vector-effect: non-scaling-stroke;
+}
+.sa-strip p {
+  position: absolute;
+  z-index: 1;
+  left: var(--at);
+  padding-left: 0.6em;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--dv-secondary);
+}
+.sa-strip[data-late] p {
+  padding: 0 0.6em 0 0;
+  transform: translateX(-100%);
+}
+.sa-strip p b {
+  color: var(--dv-ink);
+}
+.sa-strip > div {
+  position: absolute;
+  inset: auto 0 var(--foot);
+  height: var(--lanes);
+  overflow: hidden;
+  border-radius: 0.3em;
+  background: var(--grass-long);
+}
+.sa-strip div :is(i, b) {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--grass-down);
+}
+.sa-strip div i[data-up] {
+  background: var(--grass-up);
+}
+.sa-strip div b {
+  background: var(--dv-accent);
+}
+.sa-strip::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto var(--foot) var(--at);
+  width: 3px;
+  margin-left: -1.5px;
+  background: var(--dv-ink);
+  pointer-events: none;
+}
+/* The whole field is the handle; the line above shows where it is. */
+.sa-strip input {
+  appearance: none;
+  -webkit-appearance: none;
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: none;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+.sa-strip input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 1px;
+  height: 100%;
+  opacity: 0;
+}
+.sa-strip input::-moz-range-thumb {
+  width: 1px;
+  height: 100%;
+  border: 0;
+  opacity: 0;
+}
+.sa-strip output {
+  position: absolute;
+  bottom: 0;
+  left: clamp(1.3em, var(--at), 100% - 1.3em);
+  font-weight: 700;
+  line-height: 1.2;
+  transform: translateX(-50%);
+}
+
+/* ───────── the drawings */
+.sa-star {
+  fill: #cfdcd8;
+  opacity: 0.7;
+}
+.sa-night {
+  --shell: #cfd8d2;
+}
+.sa-night .sa-hill {
+  fill: #1a3038;
+}
+.sa-night .sa-trees {
+  fill: #0e1d23;
+}
+.sa-mast {
+  fill: #0e1d23;
+  stroke: #0e1d23;
+  stroke-width: 6;
+}
+.sa-night .sa-ground {
+  fill: #2f6a4a;
+}
+.sa-uncut {
+  fill: #1b4a39;
+}
+.sa-chalk {
+  fill: #e8efe0;
+}
+.sa-night .sa-chalk {
+  opacity: 0.4;
+}
+.sa-goal {
+  fill: none;
+  stroke: #b9c9c2;
+  stroke-width: 6;
+  stroke-linejoin: round;
+}
+.sa-net {
+  stroke-width: 1.2;
+  opacity: 0.6;
+}
+.sa-pool {
+  fill: #5c8f4b;
+}
+.sa-back {
+  fill: #3f7a49;
+}
+.sa-short {
+  fill: #2a6146;
+}
+.sa-lit {
+  fill: #8fb85c;
+}
+.sa-front {
+  fill: #17443a;
+}
+.sa-dark {
+  fill: #0f3029;
+}
+.sa-shade {
+  fill: #0f2a22;
+  opacity: 0.55;
+}
+.sa-under,
+.sa-tyre {
+  fill: #1a2423;
+}
+.sa-rim {
+  fill: #66736f;
+}
+.sa-lid {
+  fill: #fff;
+  opacity: 0.4;
+}
+.sa-stop {
+  fill: #b8402a;
+}
+.sa-seam {
+  fill: none;
+  stroke: #1a2423;
+  stroke-width: 3;
+  opacity: 0.35;
+}
+.sa-lamp {
+  fill: #fff6d2;
+}
+.sa-lamp-off {
+  fill: #6d7a76;
+}
+.sa-coat {
+  fill: #35251b;
+}
+.sa-face {
+  fill: #ecc79a;
+}
+.sa-belly {
+  fill: #c99a6c;
+}
+.sa-foot {
+  fill: #8a5f42;
+}
+.sa-spine0 {
+  fill: #f3d8a4;
+}
+.sa-spine1 {
+  fill: #b98a5a;
+}
+.sa-spine2 {
+  fill: #7b5638;
+}
+.sa-spine3 {
+  fill: #4c3425;
+}
+.sa-ear {
+  fill: #c08d62;
+}
+.sa-ear-in {
+  fill: #8d5a43;
+}
+.sa-nose,
+.sa-eye {
+  fill: #17110e;
+}
+.sa-glint {
+  fill: #fff;
+}
+.sa-smile {
+  fill: none;
+  stroke: #8a5a3c;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.sa-morning .sa-sun {
+  fill: var(--sun);
+}
+.sa-morning .sa-hill {
+  fill: #c3d5cf;
+}
+.sa-hill2 {
+  fill: #a5bfb3;
+}
+.sa-morning .sa-trees {
+  fill: #54796a;
+}
+.sa-morning .sa-ground {
+  fill: #86ad6b;
+}
+.sa-morning .sa-goal {
+  stroke: #fff;
+}
+.sa-flag {
+  fill: #e2582a;
+  stroke: #fff;
+  stroke-width: 4;
+}
+.sa-cast {
+  fill: #456f4a;
+  opacity: 0.5;
+}
+.sa-dock {
+  fill: #3a4744;
+}
+/* Before sunrise. */
+[data-theme='dark'] .sa-rest {
+  --sky: #27343d;
+  --sun: #f3cf8f;
+  --shell: #d9dcd3;
+  color: #f1f3ec;
+}
+[data-theme='dark'] .sa-morning .sa-hill {
+  fill: #3b4f58;
+}
+[data-theme='dark'] .sa-hill2 {
+  fill: #30454b;
+}
+[data-theme='dark'] .sa-morning .sa-trees {
+  fill: #1d3335;
+}
+[data-theme='dark'] .sa-morning .sa-ground {
+  fill: #31594a;
+}
+[data-theme='dark'] .sa-morning .sa-goal {
+  stroke: #dfe5dc;
+}
+[data-theme='dark'] .sa-cast {
+  fill: #1f4038;
+  opacity: 1;
+}
+[data-theme='dark'] .sa-dock {
+  fill: #16211f;
+}
+
+/* Told that it may take its time, the hedgehog turns round and walks off. */
+[data-leaving] .sa-walk {
+  animation: sa-walk 1.7s linear forwards;
+}
+@keyframes sa-walk {
+  14% {
+    transform: scaleX(-1);
+  }
+  32% {
+    transform: translate(90px, -7px) rotate(-1.5deg) scaleX(-1);
+  }
+  50% {
+    transform: translate(190px, 0) rotate(1deg) scaleX(-1);
+  }
+  68% {
+    transform: translate(300px, -7px) rotate(-1.5deg) scaleX(-1);
+  }
+  84% {
+    transform: translate(400px, 0) rotate(1deg) scaleX(-1);
+  }
+  100% {
+    transform: translate(510px, -4px) scaleX(-1);
+  }
+}
+
+/* A small window beside the list: the log takes the whole height, or the strip would lie over it. */
+@media (min-width: 861px) and (max-width: 1320px), (min-width: 861px) and (max-height: 860px) {
+  .sa-look {
+    grid-template: auto minmax(0, 1.5fr) minmax(0, 1fr) / minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: 10px 12px;
+    padding: 14px 14px 8px;
+  }
+  .sa-look h3 {
+    max-width: calc(100% - 84px);
+    font-size: 1.6em;
+  }
+  .sa-look ol {
+    grid-area: 2 / 2 / 4 / 3;
+  }
+  .sa-strip {
+    grid-column: 1;
+  }
+  .sa .sa-look li button {
+    padding: 3px 7px;
+    line-height: 1.15;
+  }
+  .sa-state p {
+    flex-wrap: wrap;
+  }
+  .sa-log li + li {
+    display: none;
+  }
+}
+@media (min-width: 861px) and (max-width: 1000px) {
+  .sa-say h3 {
+    max-width: none;
+    font-size: 2.3em;
+  }
+  .sa-work h3 {
+    font-size: 3.6em;
+  }
+}
+/* Two upright halves would cut the picture: a small window gets a lower stage. */
+@media (min-width: 621px) and (max-width: 860px), (min-width: 621px) and (max-height: 500px) {
+  .sa {
+    --think-h: max(480px, 62vw) !important;
+  }
+}
+@media (max-width: 620px) {
+  .plate.is-lab .dv-specimen-stage.think-pair.sa {
+    grid-template-rows: minmax(0, 0.84fr) minmax(0, 1fr);
+  }
+  .sa-say {
+    padding: 14px 16px 0;
+  }
+  .sa-look {
+    grid-template: auto minmax(0, 2.3fr) minmax(0, 1fr) / minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 8px;
+    padding: 14px 16px 10px;
+  }
+  /* one line is all there is room for */
+  .sa-log li + li {
+    display: none;
+  }
+  .sa-look h3 {
+    max-width: 78%;
+    font-size: 21px;
+  }
+  .sa .sa-look li button {
+    padding: 4px 8px;
+    font-size: 13px;
+    line-height: 1.15;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sa-screen {
+    animation: none;
+  }
+}

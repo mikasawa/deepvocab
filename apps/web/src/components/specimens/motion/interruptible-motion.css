@@ -1,0 +1,167 @@
+/* A music app twice, side by side. Only the way its sheet moves differs. */
+.catch {
+  font-size: 15px;
+}
+@supports (width: 1cqw) {
+  .catch {
+    font-size: clamp(14px, 1.5cqw, 28px);
+  }
+}
+.plate.is-lab .dv-specimen-stage.catch {
+  display: grid;
+  grid-template: minmax(0, 1fr) / repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  background: var(--frame);
+}
+.catch-app {
+  position: relative;
+  overflow: hidden;
+  background: var(--dv-press);
+}
+.catch-shelf {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: max-content;
+  gap: 1em;
+  padding: 1em;
+}
+.catch-shelf svg {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 0.3em;
+  background: var(--dv-press-2);
+  color: var(--dv-secondary);
+}
+.catch-sheet {
+  /* what shows of it when it is down */
+  --peek: 5em;
+  position: absolute;
+  inset: 9% 0 0;
+  border-radius: 1em 1em 0 0;
+  background: var(--dv-ink);
+  color: var(--dv-surface);
+  transform: translateY(calc((1 - var(--at)) * (100% - var(--peek))));
+  will-change: transform;
+}
+/* the spring may carry it a little past the top */
+.catch-sheet::after {
+  content: '';
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 4em;
+  background: inherit;
+}
+.catch-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+  height: var(--peek);
+  padding: 0.7em 1.4em 0;
+}
+.catch-head::before {
+  content: '';
+  position: absolute;
+  top: 0.6em;
+  left: calc(50% - 1.6em);
+  width: 3.2em;
+  height: 0.28em;
+  border-radius: 1em;
+  background: currentColor;
+  opacity: 0.35;
+}
+.catch-head b {
+  overflow: hidden;
+  font-size: 1.35em;
+  letter-spacing: -0.03em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.catch-head svg {
+  flex: none;
+  width: 1.7em;
+}
+.catch-art {
+  position: absolute;
+  inset: var(--peek) 1.4em 5em;
+}
+.catch-art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 0.4em;
+}
+.catch-time {
+  position: absolute;
+  inset: auto 1.4em 1.7em;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 1em;
+  font-weight: 600;
+}
+.catch-time i {
+  height: 0.3em;
+  border-radius: 1em;
+  background: linear-gradient(90deg, currentColor 34%, rgb(128 128 128 / 0.45) 0);
+}
+/* Where the sheet was when it was caught. */
+.catch-mark {
+  position: absolute;
+  z-index: 1;
+  inset: 9% 0 0;
+  border-top: 0.18em solid var(--dv-accent);
+  transform: translateY(calc((1 - var(--caught)) * (100% - 5em)));
+  opacity: var(--mark);
+}
+.catch-finger {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  bottom: 1em;
+  width: 3em;
+  height: 3em;
+  margin-left: -1.5em;
+  border-radius: 50%;
+  background: rgb(128 128 128 / 0.55);
+  box-shadow: 0 0 0 0.14em #fff;
+  transform: scale(calc(1.5 - 0.5 * var(--tap)));
+  opacity: var(--tap);
+}
+.catch-press {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  width: 100%;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.dv-specimen .catch-press:focus-visible {
+  outline-offset: -4px;
+}
+/* The foot of the picture is where the song is. */
+.catch .pl-tag {
+  top: 12px;
+  bottom: auto;
+}
+@media (max-width: 860px), (max-height: 500px) {
+  .plate.is-lab:not(.is-3d) .dv-specimen-stage.catch {
+    gap: 3px;
+    aspect-ratio: 1 / 0.86;
+  }
+  .catch-sheet {
+    --peek: 4.2em;
+  }
+  .catch-mark {
+    transform: translateY(calc((1 - var(--caught)) * (100% - 4.2em)));
+  }
+  .catch-shelf {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

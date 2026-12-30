@@ -1,0 +1,440 @@
+/* The word page: the name, what it means, the specimen across the page, and the line to give to an AI. */
+.word {
+  max-width: 2200px;
+  padding: 24px var(--side) 0;
+  container-type: inline-size;
+  /* The width a name can fill. A unit that is unknown inside var() voids the whole
+     declaration, so the fallback has to be a separate value and not an earlier line. */
+  --page: calc(100vw - var(--col, 0px) - 2 * var(--side));
+  --screen: 100vh;
+}
+@supports (width: 1cqi) {
+  .word {
+    --page: 100cqi;
+  }
+}
+@supports (height: 100svh) {
+  .word {
+    --screen: 100svh;
+  }
+}
+/* Any name fits: `--all` and `--longest` are its lengths in letters, 0.57em is a wide letter. */
+.word-name {
+  font-size: clamp(40px, 2.6vw, 60px);
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.word-name:focus {
+  outline: none;
+}
+.word-meaning {
+  max-width: 900px;
+  margin-top: 10px;
+  color: var(--slate);
+  font-size: 18px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.word-meaning b {
+  color: var(--ink);
+  font-weight: 700;
+}
+.word-back {
+  margin: 0 0 6px -4px;
+  padding: 0 4px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 650;
+}
+
+/* ───────── the specimen */
+.stage {
+  position: relative;
+  /* as wide as the page allows, as long as the prompt below stays on the screen with it */
+  height: min(900px, max(440px, var(--page) / 2.2), max(320px, var(--screen) - 366px));
+  margin-top: 20px;
+  scroll-margin-top: 16px;
+}
+.stage[data-kind='3d'],
+.stage[data-view='ab'] {
+  border-radius: 6px;
+  overflow: hidden;
+  overflow: clip;
+  background: var(--sunken);
+}
+.plate {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.plate.is-lab,
+.ab-plate {
+  display: flex;
+  flex-direction: column;
+}
+.plate:focus-visible {
+  outline-offset: -2px;
+}
+.poster {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.poster img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: calc(100% + 3px);
+  object-fit: cover;
+}
+/* The scene is framed for this stage and the stored render is not. Out of focus the
+   difference does not show, and the scene comes out of it instead of replacing it. */
+.poster img {
+  filter: blur(16px);
+  transform: scale(1.06);
+}
+.dv-arrives {
+  transition: opacity 400ms var(--ease);
+}
+.dv-arrives[data-waiting] {
+  opacity: 0;
+}
+.poster:not([data-unsplit]) .before {
+  clip-path: inset(0 50% 0 0);
+}
+/* Except where a scene brings a diagram on its own paper. */
+.is-3d :is(.dv-specimen, .dv-specimen-stage:not(.dv-pic-stage)) {
+  background: none;
+}
+
+/* Words over a picture. */
+.pl-tag {
+  position: absolute;
+  bottom: 12px;
+  max-width: calc(50% - 22px);
+  padding: 5px 10px;
+  border-radius: 4px;
+  background: rgba(10, 11, 13, 0.72);
+  color: #fff;
+  font: 600 13px/1.4 var(--f-d);
+  letter-spacing: -0.005em;
+  text-wrap: balance;
+  pointer-events: none;
+}
+.pl-tag b {
+  margin-left: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.pl-tb {
+  left: 12px;
+}
+.pl-ta {
+  right: 12px;
+}
+.knob {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+}
+.knob::before,
+.knob::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - 4px);
+  width: 8px;
+  height: 8px;
+  border: solid #0d0e10;
+  border-width: 0 0 1.75px 1.75px;
+}
+.knob::before {
+  left: 11px;
+  transform: rotate(45deg);
+}
+.knob::after {
+  right: 11px;
+  transform: rotate(-135deg);
+}
+
+/* ───────── the line to give to an AI */
+.prompt {
+  max-width: 100ch;
+  margin-top: 20px;
+  font-size: clamp(20px, 1.18vw, 28px);
+  line-height: 1.55;
+  letter-spacing: -0.012em;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+mark {
+  background: none;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: var(--signal);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+  text-decoration-skip-ink: none;
+}
+.under {
+  /* two lines of .now: a longer remark must not push the foot */
+  min-height: 74px;
+  padding-top: 16px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 40px;
+}
+.now {
+  max-width: 90ch;
+  padding-top: 7px;
+  color: var(--slate);
+  font-size: 17px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.now-says,
+.now-first {
+  margin-left: 14px;
+}
+.now-says:empty,
+.now-says:not(:empty) + .now-first {
+  display: none;
+}
+/* Known only once the specimen is here: comes in with it, in its own place. */
+.now-says:last-child {
+  animation: says 400ms var(--ease);
+}
+@keyframes says {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .now-says {
+    animation: none;
+  }
+}
+.now button {
+  color: var(--ink);
+  font-weight: 650;
+  text-decoration: underline;
+  text-decoration-color: var(--hair-2);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+.now-says button {
+  margin-left: 12px;
+}
+.now > button + button {
+  margin-left: 14px;
+}
+.acts {
+  flex: none;
+  display: flex;
+  gap: 8px;
+}
+.acts .btn {
+  padding-inline: 14px;
+  white-space: nowrap;
+}
+
+/* ───────── how it works */
+.how:not([hidden]) {
+  margin-top: 24px;
+  padding-bottom: 8px;
+  display: grid;
+  grid-template-columns: minmax(0, 72ch) minmax(0, 420px);
+  gap: 24px 80px;
+  font-size: 16px;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+.how > div {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 14px;
+}
+.how > div > div {
+  width: 100%;
+}
+.how > div > div:empty {
+  display: none;
+}
+.how b {
+  font-weight: 700;
+}
+.nearby {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+}
+.nearby a {
+  font-weight: 650;
+  text-decoration-color: var(--hair-2);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+@media (hover: hover) {
+  .now button:hover,
+  .nearby a:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+/* The next word is always at the thumb. */
+.walk-bar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 15;
+  display: flex;
+  padding: 0 0 env(safe-area-inset-bottom);
+  border-top: 1px solid var(--hair);
+  background: var(--frame);
+}
+.walk-bar a {
+  height: 56px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 var(--side);
+  text-decoration: none;
+}
+.walk-bar a:last-child {
+  flex: 1;
+}
+.walk-bar img {
+  flex: none;
+  width: 50px;
+  aspect-ratio: 1.39;
+  object-fit: cover;
+  border-radius: 4px;
+}
+.walk-bar b {
+  min-width: 0;
+  margin-right: auto;
+  font-size: 15.5px;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.walk-bar .icon {
+  width: 20px;
+  height: 20px;
+}
+
+@media (min-width: 861px) and (max-width: 1100px) {
+  .under {
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+  }
+  .now {
+    min-height: calc(7px + 2 * 1.45em);
+  }
+}
+@media (min-width: 1900px) {
+  .word-meaning {
+    font-size: 20px;
+  }
+}
+@media (max-width: 860px), (max-height: 500px) {
+  .word {
+    padding-top: 0;
+    /* Follows a sideways finger, see use-swipe.ts. */
+    transform: translateX(var(--pull, 0));
+    overflow-x: clip;
+  }
+  .word:not([style]) {
+    transition: transform 260ms var(--ease);
+  }
+  .word-name {
+    font-size: clamp(26px, var(--page) / (max(var(--longest), var(--all) * 0.52) * 0.58), 36px);
+    letter-spacing: -0.036em;
+    line-height: 1.04;
+  }
+  .word-meaning {
+    font-size: 17px;
+  }
+  .stage[data-kind] {
+    height: auto;
+    margin: 14px calc(-1 * var(--side)) 0;
+    border-radius: 0;
+  }
+  .stage[data-kind='lab']:not([data-view='ab']) {
+    --wide: calc(var(--page) + 2 * var(--side));
+    --row: 46px;
+    --rows: 46px;
+    --sa-room: max(480px, 62vw);
+    min-height: var(--room);
+  }
+  .stage[data-kind='3d']:not([data-view='ab']) {
+    height: min(100vw / 1.25, var(--screen) * 0.7);
+  }
+  .prompt {
+    margin-top: 14px;
+    font-size: 19px;
+    line-height: 1.5;
+  }
+  .under {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+  .now {
+    min-height: calc(40px + 1.45em);
+    padding-top: 0;
+    font-size: 15px;
+  }
+  .now button {
+    min-height: 40px;
+  }
+  .acts {
+    flex-wrap: wrap;
+  }
+  .acts .btn {
+    flex: 1 1 auto;
+    min-height: 48px;
+    padding-inline: 8px;
+  }
+  .how:not([hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .nearby a {
+    display: inline-block;
+    padding: 6px 0;
+  }
+  [data-view='word'] .foot {
+    padding-bottom: 96px;
+  }
+}
+@media (max-width: 620px) {
+  .stage[data-kind='lab']:not([data-view='ab']) {
+    --sa-room: 780px;
+  }
+}
+@media (max-width: 460px) {
+  .stage[data-kind='lab']:not([data-view='ab']) {
+    --rows: 90px;
+  }
+}
+@media (max-width: 860px) and (pointer: coarse), (max-height: 500px) and (pointer: coarse) {
+  .stage[data-kind='lab']:not([data-view='ab']) {
+    --row: 52px;
+    --rows: 52px;
+  }
+}
+@media (max-width: 460px) and (pointer: coarse) {
+  .stage[data-kind='lab']:not([data-view='ab']) {
+    --rows: 102px;
+  }
+}

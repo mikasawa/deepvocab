@@ -1,0 +1,698 @@
+/* The front page. Tokens repeat the ones in styles/app.css, whose layout this page does not load. */
+@import '../styles/fonts.css';
+@import '../styles/shelf.css';
+
+:root {
+  --frame: #f3f3f0;
+  --mat: #ffffff;
+  --ink: #0d0e10;
+  --slate: #5c5f67;
+  --hair: #dcdcd6;
+  --hair-2: #c4c4bc;
+  --signal: #d8480f;
+  --on-ink: #ffffff;
+  --hover: rgba(13, 14, 16, 0.05);
+  --plate: #b9b9b9;
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --side: 40px;
+  /* A unit or function that is unknown next to a var(), or inside a longer sum, voids the whole
+     declaration, so an older browser gets a value of its own here and not an earlier line. */
+  --screen: 100vh;
+  --press: var(--hair-2);
+  --main-press: var(--signal);
+  color-scheme: light;
+}
+@supports (height: 100svh) {
+  :root {
+    --screen: 100svh;
+  }
+}
+@supports (color: color-mix(in srgb, red, blue)) {
+  :root,
+  [data-theme='dark'] {
+    --press: color-mix(in srgb, var(--ink) 11%, transparent);
+    --main-press: color-mix(in srgb, var(--signal) 88%, var(--ink));
+  }
+}
+[data-theme='dark'] {
+  --frame: #0c0d0e;
+  --mat: #131417;
+  --ink: #f2f2ee;
+  --slate: #9a9da5;
+  --hair: #26282e;
+  --hair-2: #3f424b;
+  --signal: #ff6a33;
+  --on-ink: #0c0d0e;
+  --hover: rgba(242, 242, 238, 0.07);
+  color-scheme: dark;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: var(--frame);
+  color: var(--ink);
+  font:
+    500 15px/1.5 Manrope,
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+h1,
+h2 {
+  font-weight: 700;
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--hair-2);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+[hidden] {
+  display: none !important;
+}
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+/* another language is on its way */
+[data-wait] [data-t] {
+  color: transparent;
+  animation: arrived 0s 2.5s forwards;
+}
+@keyframes arrived {
+  to {
+    color: inherit;
+  }
+}
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+.brand i {
+  position: relative;
+  align-self: center;
+  width: 15px;
+  height: 15px;
+  border: 1.5px solid;
+  border-radius: 50%;
+}
+.brand i::before,
+.brand i::after {
+  content: '';
+  position: absolute;
+}
+.brand i::before {
+  inset: 1.5px calc(50% - 0.75px);
+  background: currentColor;
+}
+.brand i::after {
+  right: 1.5px;
+  top: calc(50% - 1.75px);
+  width: 3.5px;
+  height: 3.5px;
+  border-radius: 50%;
+  background: var(--signal);
+}
+/* The name and, quieter, who makes it. */
+.named {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  white-space: nowrap;
+}
+.by {
+  color: var(--slate);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.by:hover {
+  color: var(--ink);
+}
+@media (max-width: 380px) {
+  .named {
+    gap: 5px;
+  }
+  .by {
+    font-size: 13px;
+  }
+}
+@media (max-width: 350px) {
+  .by {
+    display: none;
+  }
+}
+/* ───────── picture */
+.play {
+  display: flex;
+  flex-direction: column;
+}
+.intro {
+  padding: 24px var(--side) 20px;
+}
+h1 {
+  font-size: clamp(34px, 2.6vw, 60px);
+  line-height: 1.06;
+  letter-spacing: -0.04em;
+}
+.intro p {
+  max-width: 820px;
+  margin-top: 10px;
+  font-size: 18px;
+  line-height: 1.45;
+  color: var(--slate);
+  text-wrap: pretty;
+}
+main {
+  max-width: 2200px;
+  /* as wide as the page allows, as long as the prompt below stays on the screen with it */
+  --wide: calc(min(100vw - var(--col), 2200px) - 2 * var(--side));
+  --tall: min(900px, var(--wide) / 2.2, max(240px, var(--screen) - 366px));
+}
+/* on a phone the picture and its line stay in sight as one block; a larger window shows picture and words together */
+.holder {
+  display: contents;
+}
+.mount {
+  padding: 0 var(--side);
+}
+.stage {
+  position: relative;
+  height: var(--tall);
+  max-width: calc(var(--tall) * 2.7);
+  container-type: size;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--plate);
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.stage[data-drag] {
+  cursor: grabbing;
+}
+.stage canvas,
+.stage noscript {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.stage canvas {
+  opacity: 0;
+}
+[data-scene='live'] .stage canvas {
+  opacity: 1;
+}
+[data-scene='pictures'] .stage {
+  cursor: default;
+}
+/* The stored pictures above the bare one, cut together at the comparison line. */
+.layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+/* Without container units a stored picture fills the stage, a little off the live one. */
+.still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  max-width: none;
+  pointer-events: none;
+}
+/* With them it lies exactly under the live one: `frameFor` in scene/camera.ts, in CSS. */
+@supports (width: 1cqw) {
+  .still {
+    --unit: min(276.24cqh, 166.67cqw);
+    --left: calc(
+      50cqw - 0.516 * var(--unit) -
+        clamp(-0.026 * var(--unit), 14.6cqw - 22.72cqh, 0.034 * var(--unit))
+    );
+    inset: calc(50cqh - 0.329 * var(--unit)) auto auto var(--left);
+    width: calc(1.04 * var(--unit));
+    height: calc(0.64 * var(--unit));
+  }
+}
+/* the finished picture the page opens on, until the first word is taken away */
+#first[hidden] {
+  display: block !important;
+  opacity: 0;
+  transition: opacity 600ms var(--ease);
+}
+.seam {
+  position: absolute;
+  inset: 0 auto 0 calc(var(--seam, 0.5) * 100%);
+  width: 48px;
+  margin-left: -24px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.seam::before {
+  content: '';
+  position: absolute;
+  inset: 0 calc(50% - 1px);
+  background: #fff;
+}
+.seam i {
+  position: absolute;
+  left: 4px;
+  top: calc(50% - 20px);
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #fff
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none' stroke='%230d0e10' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m15 14-6 6 6 6M25 14l6 6-6 6'/%3E%3C/svg%3E");
+}
+.side {
+  position: absolute;
+  bottom: 12px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: rgba(10, 11, 13, 0.72);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  pointer-events: none;
+}
+.side[data-side='without'] {
+  left: 12px;
+}
+.side[data-side='with'] {
+  right: 12px;
+}
+
+/* ───────── under the picture */
+.under,
+.prompt,
+footer {
+  margin-inline: var(--side);
+}
+.under {
+  order: 2;
+  min-height: 66px;
+  padding-top: 16px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 40px;
+}
+.now {
+  max-width: 74ch;
+  padding-top: 7px;
+  font-size: 17px;
+  line-height: 1.45;
+  color: var(--slate);
+  text-wrap: pretty;
+}
+.now b {
+  color: var(--ink);
+  font-weight: 700;
+}
+.now b::after {
+  content: '.';
+}
+.now :is(button, a) {
+  color: var(--ink);
+  font-weight: 650;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+.now :is(button, a) + :is(button, a) {
+  margin-left: 10px;
+}
+.acts {
+  flex: none;
+  display: flex;
+  gap: 8px;
+}
+.acts button {
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 6px;
+  background: var(--hover);
+  font-size: 14px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.acts button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+.acts .main {
+  background: var(--signal);
+  color: #fff;
+}
+[data-theme='dark'] .acts .main {
+  color: #0c0d0e;
+}
+
+.prompt {
+  order: 1;
+  margin-top: 20px;
+  display: grid;
+  font-size: clamp(20px, 1.18vw, 28px);
+  line-height: 1.55;
+  letter-spacing: -0.012em;
+}
+.prompt > p {
+  grid-area: 1 / 1;
+}
+.room {
+  visibility: hidden;
+}
+.prompt span {
+  white-space: nowrap;
+}
+/* in the prompt: underlined. Taken out: grey and struck through. */
+.prompt b {
+  font-weight: 700;
+}
+.prompt button {
+  display: inline;
+  font-weight: 700;
+  /* a browser gives buttons a spacing of their own */
+  letter-spacing: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--hair-2);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+.prompt button[aria-pressed='false'] {
+  color: var(--slate);
+  text-decoration-line: line-through;
+  text-decoration-color: currentColor;
+  text-decoration-thickness: 1.5px;
+}
+.prompt [data-fresh] {
+  animation: said 1.4s var(--ease);
+}
+@keyframes said {
+  from {
+    color: var(--signal);
+    text-decoration-color: var(--signal);
+  }
+}
+#typed:not(:empty)::after {
+  content: '';
+  display: inline-block;
+  width: 2px;
+  height: 1.1em;
+  margin-left: 2px;
+  vertical-align: -0.18em;
+  background: var(--signal);
+}
+
+/* ───────── onward */
+footer a {
+  font-weight: 650;
+  text-decoration-color: currentColor;
+}
+footer {
+  margin-top: 36px;
+  padding: 16px 0 24px;
+  border-top: 1px solid var(--hair);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  color: var(--slate);
+}
+footer a {
+  color: var(--ink);
+}
+
+@media (hover: hover) {
+  .acts button:not(.main, :disabled, [aria-pressed='true']):hover {
+    background: var(--press);
+  }
+  .acts .main:hover {
+    background: var(--main-press);
+  }
+  .prompt button:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+@media (min-width: 1900px) {
+  :root {
+    --side: 56px;
+  }
+  .intro p {
+    font-size: 20px;
+  }
+}
+@media (max-width: 1100px) {
+  .under {
+    flex-direction: column;
+  }
+}
+@media (max-width: 1100px) {
+  :root {
+    --side: 24px;
+  }
+}
+/* ───────── the words stand under the picture instead of beside it */
+@media (max-width: 860px), (max-height: 500px) {
+  :root {
+    --side: 16px;
+  }
+  main {
+    display: contents;
+  }
+  .intro {
+    padding: 6px var(--side) 12px;
+  }
+  .shelf-ask {
+    order: 1;
+  }
+  .play {
+    order: 2;
+  }
+  .shelf-ways {
+    order: 3;
+  }
+  .shelf-list {
+    order: 4;
+  }
+  footer {
+    order: 5;
+  }
+  .shelf .prefs {
+    order: 0;
+  }
+  /* the answers take the place of the picture */
+  [data-asking] :is(.intro, .play, .shelf-ways) {
+    display: none;
+  }
+}
+/* ───────── a phone: the picture stays on top, the actions stay under the thumb */
+@media (max-width: 720px) and (max-aspect-ratio: 5/4) {
+  body {
+    padding-bottom: calc(64px + env(safe-area-inset-bottom));
+  }
+  h1 {
+    font-size: 32px;
+  }
+  .intro p {
+    margin-top: 6px;
+    font-size: 16px;
+    line-height: 1.4;
+  }
+  main {
+    --tall: min(100vw / 1.3, var(--screen) * 0.46);
+  }
+  /* what a word does stays in sight too, right under the picture it changes */
+  .holder {
+    display: block;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--frame);
+    box-shadow: 0 1px 0 var(--frame);
+  }
+  .mount {
+    padding: 0;
+  }
+  .stage {
+    max-width: none;
+    border-radius: 0;
+  }
+  .under {
+    min-height: 0;
+    padding: 9px 0 10px;
+  }
+  .now {
+    /* three lines are always there, so nothing below moves while the words arrive */
+    min-height: 3lh;
+    padding-top: 0;
+    font-size: 15px;
+    line-height: 1.4;
+  }
+  .acts {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 3;
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+    gap: 6px;
+    background: var(--frame);
+    border-top: 1px solid var(--hair);
+    transition:
+      transform 200ms var(--ease),
+      visibility 200ms;
+  }
+  [data-past] .acts {
+    visibility: hidden;
+    transform: translate(0, 100%);
+  }
+  .acts button {
+    flex: 1 1 auto;
+    height: 48px;
+    padding: 0 6px;
+    font-size: 13px;
+    line-height: 1.2;
+    white-space: normal;
+  }
+  .prompt button {
+    scroll-margin: calc(var(--tall) + 96px) 0 84px;
+  }
+  /* lines far enough apart for a thumb */
+  .prompt {
+    margin-top: 12px;
+    font-size: 19px;
+    line-height: 40px;
+  }
+}
+
+/* ───────── a phone on its side: picture on the left, words on the right */
+@media (max-height: 500px) and (min-aspect-ratio: 5/4) {
+  .intro {
+    padding-bottom: 10px;
+  }
+  h1 {
+    font-size: 24px;
+  }
+  .play {
+    padding: 0 var(--side);
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    align-items: start;
+    column-gap: 24px;
+  }
+  .prompt {
+    grid-column: 2;
+    margin: 0;
+    font-size: 17px;
+    line-height: 40px;
+  }
+  .holder {
+    grid-area: 1 / 1;
+    position: sticky;
+    top: 0;
+    /* short enough for the line and the buttons to be on the first screen, under the heading */
+    height: max(min(var(--screen), 320px), var(--screen) - 144px);
+    padding: 8px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .mount {
+    padding: 0;
+    flex: 1;
+    min-height: 0;
+  }
+  .stage {
+    height: 100%;
+    max-width: none;
+  }
+  .under {
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .now {
+    min-height: 2lh;
+    padding: 0;
+    font-size: 14px;
+    line-height: 1.35;
+  }
+  .acts {
+    gap: 6px;
+  }
+  .acts button {
+    height: 40px;
+    padding: 0 10px;
+    font-size: 13px;
+  }
+  .prompt button {
+    scroll-margin: 16px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation-duration: 0s !important;
+  }
+}
+@media (scripting: none) {
+  .acts {
+    display: none !important;
+  }
+}

@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Northwind · Workspace Overview</title>
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --surface: #ffffff;
+    --surface-2: #f8f9fb;
+    --line: #e6e8ec;
+    --line-strong: #d7dae0;
+    --ink: #14161a;
+    --ink-2: #4a4f59;
+    --ink-3: #868b96;
+    --accent: #3b5bdb;
+    --accent-ink: #ffffff;
+    --accent-soft: #eef1fd;
+    --pos: #1f8a5b;
+    --pos-soft: #e8f5ee;
+    --neg: #c2410c;
+    --neg-soft: #fdf0e8;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    --r-lg: 16px;
+    --r-md: 12px;
+    --r-sm: 8px;
+    --shadow: 0 1px 2px rgba(20,22,26,.04), 0 8px 24px -8px rgba(20,22,26,.08);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: var(--sans);
+    color: var(--ink);
+    background:
+      radial-gradient(1200px 500px at 50% -10%, #ffffff 0%, transparent 60%),
+      var(--bg);
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: "cv11", "ss01";
+  }
+
+  .workspace {
+    width: min(1120px, 100%);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    box-shadow: var(--shadow);
+    padding: 22px 24px 18px;
+    display: grid;
+    gap: 18px;
+  }
+
+  /* Header */
+  .ws-head { display: flex; align-items: center; gap: 14px; }
+  .ws-logo {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: var(--ink); color: #fff;
+    display: grid; place-items: center; flex: none;
+  }
+  .ws-title { display: grid; gap: 2px; min-width: 0; }
+  .ws-title h1 { font-size: 17px; font-weight: 620; letter-spacing: -.01em; display: flex; align-items: center; gap: 10px; }
+  .ws-title p { font-size: 12.5px; color: var(--ink-3); }
+  .ws-title p code { font-family: var(--mono); font-size: 11.5px; color: var(--ink-2); }
+  .badge {
+    font-size: 11px; font-weight: 600; letter-spacing: .02em;
+    color: var(--accent); background: var(--accent-soft);
+    border: 1px solid #dbe2fb; border-radius: 999px; padding: 2px 8px;
+  }
+  .ws-actions { margin-left: auto; display: flex; gap: 8px; }
+  .btn {
+    font: inherit; font-size: 13px; font-weight: 560;
+    height: 34px; padding: 0 14px; border-radius: var(--r-sm);
+    display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
+    transition: background-color .15s, border-color .15s, box-shadow .15s, transform .1s;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn:focus-visible, .seg button:focus-visible, .search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .btn-secondary { background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); }
+  .btn-secondary:hover { background: var(--surface-2); }
+  .btn-primary { background: var(--accent); color: var(--accent-ink); border: 1px solid #3150c4; box-shadow: inset 0 1px 0 rgba(255,255,255,.15), 0 1px 2px rgba(59,91,219,.3); }
+  .btn-primary:hover { background: #3452cc; }
+  .btn svg { width: 15px; height: 15px; }
+
+  /* Banner */
+  .banner {
+    position: relative; height: 232px; overflow: hidden;
+    border-radius: var(--r-md); border: 1px solid var(--line);
+    background: linear-gradient(180deg, #fbfbfd 0%, #f3f5f9 100%);
+  }
+  .banner svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .banner-label {
+    position: absolute; left: 18px; top: 16px; display: grid; gap: 3px;
+  }
+  .banner-label .eyebrow { font-family: var(--mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+  .banner-label .t { font-size: 14px; font-weight: 600; }
+  .pill {
+    position: absolute; right: 16px; top: 16px;
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12px; font-weight: 560; color: var(--ink);
+    background: rgba(255,255,255,.85); backdrop-filter: blur(8px);
+    border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px 5px 9px;
+    box-shadow: 0 2px 8px -2px rgba(20,22,26,.08);
+  }
+  .pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--pos); position: relative; }
+  .pill .dot::after {
+    content: ""; position: absolute; inset: -4px; border-radius: 50%;
+    border: 2px solid var(--pos); opacity: 0; animation: ping 2.2s ease-out infinite;
+  }
+  .pill .sep { width: 1px; height: 12px; background: var(--line-strong); }
+  .pill .mono { font-family: var(--mono); font-size: 11px; color: var(--ink-3); font-weight: 500; }
+  @keyframes ping { 0% { transform: scale(.6); opacity: .5; } 100% { transform: scale(1.4); opacity: 0; } }
+
+  .flow { stroke-dasharray: 3 7; animation: flow 1.6s linear infinite; }
+  @keyframes flow { to { stroke-dashoffset: -20; } }
+
+  /* Metrics */
+  .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .metric {
+    border: 1px solid var(--line); border-radius: var(--r-md);
+    background: var(--surface); padding: 14px 16px 12px;
+    display: grid; grid-template-columns: auto 1fr auto; grid-template-rows: auto auto; column-gap: 12px; row-gap: 10px;
+    align-items: center;
+  }
+  .icon-badge {
+    width: 30px; height: 30px; border-radius: 8px;
+    display: grid; place-items: center;
+    background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2);
+  }
+  .icon-badge svg { width: 16px; height: 16px; }
+  .metric .label { font-size: 12.5px; color: var(--ink-2); font-weight: 520; }
+  .chip {
+    font-family: var(--mono); font-size: 11px; font-weight: 600;
+    border-radius: 6px; padding: 2px 6px; display: inline-flex; align-items: center; gap: 3px;
+    font-variant-numeric: tabular-nums;
+  }
+  .chip.pos { color: var(--pos); background: var(--pos-soft); }
+  .chip.neg { color: var(--neg); background: var(--neg-soft); }
+  .metric .value-row { grid-column: 1 / -1; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+  .metric .value {
+    font-size: 28px; font-weight: 640; letter-spacing: -.025em; line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .metric .value small { font-size: 14px; font-weight: 560; color: var(--ink-3); margin-left: 2px; letter-spacing: 0; }
+  .metric .spark { width: 112px; height: 30px; flex: none; }
+  .metric .spark path.line { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+  .metric .spark path.area { fill: url(#sparkFill); }
+
+  /* Action bar */
+  .bar {
+    display: flex; align-items: center; gap: 12px;
+    border-top: 1px solid var(--line); padding-top: 14px;
+  }
+  .search {
+    position: relative; flex: 0 1 340px;
+  }
+  .search svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; color: var(--ink-3); pointer-events: none; }
+  .search input {
+    width: 100%; height: 34px; font: inherit; font-size: 13px; color: var(--ink);
+    padding: 0 44px 0 32px; border-radius: var(--r-sm);
+    border: 1px solid var(--line-strong); background: var(--surface-2);
+    transition: border-color .15s, background-color .15s;
+  }
+  .search input::placeholder { color: var(--ink-3); }
+  .search input:focus { background: var(--surface); border-color: var(--accent); }
+  .search kbd {
+    position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+    font-family: var(--mono); font-size: 10.5px; color: var(--ink-3);
+    border: 1px solid var(--line-strong); border-radius: 4px; padding: 1px 5px; background: var(--surface);
+  }
+  .seg {
+    display: inline-flex; padding: 3px; gap: 2px; border-radius: 9px;
+    background: var(--surface-2); border: 1px solid var(--line);
+  }
+  .seg button {
+    font: inherit; font-family: var(--mono); font-size: 12px; font-weight: 560;
+    height: 26px; min-width: 46px; padding: 0 10px; border-radius: 6px;
+    border: 1px solid transparent; background: transparent; color: var(--ink-3); cursor: pointer;
+    transition: color .15s, background-color .15s, box-shadow .15s;
+  }
+  .seg button:hover { color: var(--ink); }
+  .seg button[aria-checked="true"] {
+    background: var(--surface); color: var(--ink); border-color: var(--line);
+    box-shadow: 0 1px 2px rgba(20,22,26,.06);
+  }
+  .status-note {
+    margin-left: auto; font-size: 12px; color: var(--ink-3);
+    display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;
+  }
+  .status-note .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--pos); }
+  .status-note b { font-weight: 560; color: var(--ink-2); }
+  .status-note .mono { font-family: var(--mono); font-size: 11.5px; }
+
+  .value, .chip, .spark path { transition: opacity .18s ease; }
+  .is-updating .value, .is-updating .chip, .is-updating .spark path { opacity: .35; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .flow, .pill .dot::after { animation: none; }
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<main class="workspace" aria-labelledby="ws-name">
+
+  <!-- Header -->
+  <header class="ws-head">
+    <div class="ws-logo" aria-hidden="true">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7l8-4 8 4-8 4-8-4z"/><path d="M4 12l8 4 8-4"/><path d="M4 17l8 4 8-4"/></svg>
+    </div>
+    <div class="ws-title">
+      <h1 id="ws-name">Northwind Platform <span class="badge">Pro plan</span></h1>
+      <p>Workspace overview · <code>prod-eu-west-1</code></p>
+    </div>
+    <div class="ws-actions">
+      <button class="btn btn-secondary" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        Settings
+      </button>
+      <button class="btn btn-primary" type="button" id="deploy">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>
+        Deploy
+      </button>
+    </div>
+  </header>
+
+  <!-- Featured preview banner -->
+  <section class="banner" aria-label="Architecture preview">
+    <svg viewBox="0 0 1070 232" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+          <path d="M24 0H0V24" fill="none" stroke="#e3e6ec" stroke-width="1"/>
+        </pattern>
+        <linearGradient id="fade" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+          <stop offset="1" stop-color="#fff" stop-opacity=".9"/>
+        </linearGradient>
+        <linearGradient id="areaFill" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stop-color="#3b5bdb" stop-opacity=".16"/>
+          <stop offset="1" stop-color="#3b5bdb" stop-opacity="0"/>
+        </linearGradient>
+        <linearGradient id="sparkFill" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stop-color="#3b5bdb" stop-opacity=".14"/>
+          <stop offset="1" stop-color="#3b5bdb" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+      <rect width="1070" height="232" fill="url(#grid)"/>
+
+      <!-- Throughput area (right) -->
+      <g transform="translate(640 64)">
+        <path id="bannerArea" fill="url(#areaFill)" d=""/>
+        <path id="bannerLine" fill="none" stroke="#3b5bdb" stroke-width="1.8" stroke-linejoin="round" d=""/>
+        <line x1="0" x2="400" y1="140" y2="140" stroke="#d7dae0"/>
+        <text x="0" y="-10" font-family="ui-monospace, Menlo, monospace" font-size="10" fill="#868b96" letter-spacing=".06em">THROUGHPUT · REQ/MIN</text>
+      </g>
+
+      <!-- Architecture graph (left/center) -->
+      <g font-family="ui-monospace, Menlo, monospace" font-size="10.5" fill="#4a4f59">
+        <!-- edges -->
+        <g fill="none" stroke="#c5cad3" stroke-width="1.2">
+          <path d="M138 140 C 190 140, 190 96, 238 96"/>
+          <path d="M138 140 C 190 140, 190 184, 238 184"/>
+          <path d="M338 96 C 380 96, 380 140, 420 140"/>
+          <path d="M338 184 C 380 184, 380 140, 420 140"/>
+          <path d="M520 140 L 580 140"/>
+        </g>
+        <g fill="none" stroke="#3b5bdb" stroke-width="1.6" stroke-linecap="round">
+          <path class="flow" d="M138 140 C 190 140, 190 96, 238 96"/>
+          <path class="flow" d="M338 96 C 380 96, 380 140, 420 140"/>
+          <path class="flow" d="M520 140 L 580 140"/>
+        </g>
+        <!-- nodes -->
+        <g>
+          <rect x="38" y="122" width="100" height="36" rx="8" fill="#fff" stroke="#d7dae0"/>
+          <circle cx="54" cy="140" r="4" fill="#1f8a5b"/>
+          <text x="66" y="144">gateway</text>
+        </g>
+        <g>
+          <rect x="238" y="78" width="100" height="36" rx="8" fill="#fff" stroke="#3b5bdb"/>
+          <circle cx="254" cy="96" r="4" fill="#3b5bdb"/>
+          <text x="266" y="100">router</text>
+        </g>
+        <g>
+          <rect x="238" y="166" width="100" height="36" rx="8" fill="#fff" stroke="#d7dae0"/>
+          <circle cx="254" cy="184" r="4" fill="#1f8a5b"/>
+          <text x="266" y="188">cache</text>
+        </g>
+        <g>
+          <rect x="420" y="122" width="100" height="36" rx="8" fill="#14161a"/>
+          <circle cx="436" cy="140" r="4" fill="#7c93f0"/>
+          <text x="448" y="144" fill="#fff">agents×18</text>
+        </g>
+        <g>
+          <circle cx="592" cy="140" r="12" fill="#fff" stroke="#d7dae0"/>
+          <circle cx="592" cy="140" r="4" fill="#3b5bdb"/>
+        </g>
+      </g>
+      <rect y="180" width="1070" height="52" fill="url(#fade)"/>
+    </svg>
+
+    <div class="banner-label">
+      <span class="eyebrow">Live topology</span>
+      <span class="t">Request path &amp; throughput</span>
+    </div>
+    <div class="pill" role="status">
+      <span class="dot" aria-hidden="true"></span>
+      All systems operational
+      <span class="sep" aria-hidden="true"></span>
+      <span class="mono">v2.14.0</span>
+    </div>
+  </section>
+
+  <!-- Metrics -->
+  <section class="metrics" aria-label="Key metrics" id="metrics">
+    <article class="metric" data-key="agents">
+      <span class="icon-badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4"/><circle cx="9" cy="13" r="1"/><circle cx="15" cy="13" r="1"/></svg>
+      </span>
+      <span class="label">Active Agents</span>
+      <span class="chip pos" data-chip>+3</span>
+      <div class="value-row">
+        <span class="value" data-value>18</span>
+        <svg class="spark" viewBox="0 0 112 30" aria-hidden="true"><path class="area" d=""/><path class="line" d=""/></svg>
+      </div>
+    </article>
+
+    <article class="metric" data-key="rpm">
+      <span class="icon-badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
+      </span>
+      <span class="label">Requests/min</span>
+      <span class="chip pos" data-chip>+8.2%</span>
+      <div class="value-row">
+        <span class="value" data-value>1,420</span>
+        <svg class="spark" viewBox="0 0 112 30" aria-hidden="true"><path class="area" d=""/><path class="line" d=""/></svg>
+      </div>
+    </article>
+
+    <article class="metric" data-key="p99">
+      <span class="icon-badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/><path d="M9 2h6"/></svg>
+      </span>
+      <span class="label">P99 Latency</span>
+      <span class="chip pos" data-chip>−6ms</span>
+      <div class="value-row">
+        <span class="value" data-value>42<small>ms</small></span>
+        <svg class="spark" viewBox="0 0 112 30" aria-hidden="true"><path class="area" d=""/><path class="line" d=""/></svg>
+      </div>
+    </article>
+  </section>
+
+  <!-- Action bar -->
+  <footer class="bar">
+    <label class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input type="search" id="filter" placeholder="Filter services, agents, routes…" aria-label="Filter services, agents, routes">
+      <kbd>⌘K</kbd>
+    </label>
+    <div class="seg" role="radiogroup" aria-label="Timeframe" id="timeframe">
+      <button type="button" role="radio" aria-checked="true" data-range="24h" tabindex="0">24h</button>
+      <button type="button" role="radio" aria-checked="false" data-range="7d" tabindex="-1">7d</button>
+      <button type="button" role="radio" aria-checked="false" data-range="30d" tabindex="-1">30d</button>
+    </div>
+    <p class="status-note" aria-live="polite">
+      <span class="dot" aria-hidden="true"></span>
+      <span>Showing <b id="rangeLabel">last 24 hours</b> · synced <span class="mono" id="synced">12s ago</span></span>
+    </p>
+  </footer>
+</main>
+
+<script>
+(() => {
+  "use strict";
+
+  // Deterministic series per timeframe (seeded so renders are stable).
+  function series(seed, n, base, amp, drift) {
+    let s = seed;
+    const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const wave = Math.sin(i / n * Math.PI * 2.2 + seed) * amp * 0.6;
+      out.push(base + wave + (rnd() - 0.5) * amp + drift * (i / (n - 1)));
+    }
+    return out;
+  }
+
+  const DATA = {
+    "24h": {
+      label: "last 24 hours", synced: "12s ago",
+      agents: { v: "18", chip: "+3", dir: "pos", s: series(7, 24, 15, 3, 3) },
+      rpm:    { v: "1,420", chip: "+8.2%", dir: "pos", s: series(11, 24, 1300, 140, 120) },
+      p99:    { v: "42", unit: "ms", chip: "−6ms", dir: "pos", s: series(5, 24, 48, 6, -6) },
+      banner: series(3, 32, 1300, 180, 120)
+    },
+    "7d": {
+      label: "last 7 days", synced: "1m ago",
+      agents: { v: "16", chip: "+5", dir: "pos", s: series(13, 28, 12, 3, 4) },
+      rpm:    { v: "1,288", chip: "+3.4%", dir: "pos", s: series(17, 28, 1240, 160, 50) },
+      p99:    { v: "47", unit: "ms", chip: "+2ms", dir: "neg", s: series(19, 28, 45, 5, 2) },
+      banner: series(23, 32, 1240, 200, 50)
+    },
+    "30d": {
+      label: "last 30 days", synced: "4m ago",
+      agents: { v: "14", chip: "+9", dir: "pos", s: series(29, 30, 7, 3, 8) },
+      rpm:    { v: "1,104", chip: "+21.7%", dir: "pos", s: series(31, 30, 900, 140, 260) },
+      p99:    { v: "51", unit: "ms", chip: "−11ms", dir: "pos", s: series(37, 30, 60, 6, -11) },
+      banner: series(41, 32, 950, 190, 280)
+    }
+  };
+
+  function toPath(values, w, h, pad) {
+    const min = Math.min(...values), max = Math.max(...values);
+    const span = max - min || 1;
+    const pts = values.map((v, i) => [
+      (i / (values.length - 1)) * w,
+      pad + (1 - (v - min) / span) * (h - pad * 2)
+    ]);
+    // Smooth Catmull-Rom → cubic Bézier
+    let d = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      const c1x = p1[0] + (p2[0] - p0[0]) / 6, c1y = p1[1] + (p2[1] - p0[1]) / 6;
+      const c2x = p2[0] - (p3[0] - p1[0]) / 6, c2y = p2[1] - (p3[1] - p1[1]) / 6;
+      d += ` C${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+    }
+    return { line: d, area: `${d} L${w} ${h} L0 ${h} Z` };
+  }
+
+  const metricsEl = document.getElementById("metrics");
+  const rangeLabel = document.getElementById("rangeLabel");
+  const synced = document.getElementById("synced");
+  const bannerLine = document.getElementById("bannerLine");
+  const bannerArea = document.getElementById("bannerArea");
+
+  function render(range) {
+    const d = DATA[range];
+    if (!d) return;
+    for (const card of metricsEl.querySelectorAll(".metric")) {
+      const m = d[card.dataset.key];
+      const valueEl = card.querySelector("[data-value]");
+      valueEl.textContent = m.v;
+      if (m.unit) {
+        const small = document.createElement("small");
+        small.textContent = m.unit;
+        valueEl.appendChild(small);
+      }
+      const chip = card.querySelector("[data-chip]");
+      chip.textContent = m.chip;
+      chip.className = `chip ${m.dir}`;
+      const p = toPath(m.s, 112, 30, 3);
+      card.querySelector(".spark .line").setAttribute("d", p.line);
+      card.querySelector(".spark .area").setAttribute("d", p.area);
+    }
+    const b = toPath(d.banner, 400, 140, 8);
+    bannerLine.setAttribute("d", b.line);
+    bannerArea.setAttribute("d", b.area);
+    rangeLabel.textContent = d.label;
+    synced.textContent = d.synced;
+  }
+
+  // Segmented control (radio group with roving tabindex + arrow keys)
+  const seg = document.getElementById("timeframe");
+  const buttons = Array.from(seg.querySelectorAll("button"));
+
+  function select(btn, focus) {
+    if (btn.getAttribute("aria-checked") === "true") return;
+    for (const b of buttons) {
+      const on = b === btn;
+      b.setAttribute("aria-checked", String(on));
+      b.tabIndex = on ? 0 : -1;
+    }
+    if (focus) btn.focus();
+    metricsEl.classList.add("is-updating");
+    setTimeout(() => {
+      render(btn.dataset.range);
+      metricsEl.classList.remove("is-updating");
+    }, 140);
+  }
+
+  seg.addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-range]");
+    if (btn) select(btn, false);
+  });
+  seg.addEventListener("keydown", (e) => {
+    const i = buttons.indexOf(document.activeElement);
+    if (i < 0) return;
+    let next = null;
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") next = buttons[(i + 1) % buttons.length];
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") next = buttons[(i - 1 + buttons.length) % buttons.length];
+    if (next) { e.preventDefault(); select(next, true); }
+  });
+
+  // ⌘K / Ctrl+K focuses the filter
+  const filter = document.getElementById("filter");
+  document.addEventListener("keydown", (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      filter.focus();
+    }
+  });
+
+  render("24h");
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,182 @@
+/* Two announcements of one evening side by side. A press looks at both through half-shut eyes. */
+.plate.is-lab .squint.dv-specimen-stage {
+  container-type: size;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--dv-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.squint-side {
+  position: relative;
+  overflow: hidden;
+  background: var(--dv-plate);
+  font-size: 14px;
+}
+.squint-side .pl-tag {
+  max-width: calc(100% - 24px);
+}
+.squint-side > :first-child {
+  position: absolute;
+  inset: 0;
+  transition: filter 500ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.squint[aria-pressed='true'] .squint-side > :first-child {
+  filter: blur(14px);
+}
+@supports (width: 1cqh) {
+  .squint-side {
+    font-size: clamp(13px, min(2.5cqh, 1.4cqw), 22px);
+  }
+  .squint[aria-pressed='true'] .squint-side > :first-child {
+    filter: blur(2.4cqh);
+  }
+}
+.squint-loud {
+  display: grid;
+  grid-template: repeat(4, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
+  gap: 0.6em;
+  padding: 0.6em;
+}
+.squint-loud b {
+  display: grid;
+  place-content: center;
+  padding: 0 0.4em;
+  background: #ff6a33;
+  color: #0d0e10;
+  font-size: 2.3em;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  text-align: center;
+}
+.squint-loud b:nth-child(4n + 2),
+.squint-loud b:nth-child(4n + 3) {
+  background: #ffd12e;
+}
+.squint-calm {
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / auto auto minmax(0, 1fr);
+  gap: 0 2.4em;
+  align-items: end;
+  padding: 1.6em 2em 3.6em;
+}
+.squint-calm b {
+  grid-column: 1 / -1;
+  align-self: start;
+  margin-left: -0.05em;
+  font-size: min(9em, calc(20em / var(--wide)));
+  font-weight: 750;
+  line-height: 0.9;
+  letter-spacing: -0.06em;
+}
+.squint-calm b span {
+  display: block;
+  white-space: nowrap;
+}
+@supports (width: 1cqh) {
+  .squint-calm b {
+    font-size: min(33cqh, calc(44cqw / var(--wide)));
+  }
+}
+.squint-calm b:lang(ja),
+.squint-calm b:lang(ko),
+.squint-calm b:lang(zh) {
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+}
+.squint-calm > span,
+.squint-calm small {
+  font-size: 1.2em;
+  white-space: nowrap;
+}
+.squint-calm i {
+  justify-self: end;
+  padding: 0.9em 1.7em;
+  border-radius: 0.5em;
+  background: var(--dv-accent);
+  color: var(--on-act);
+  font-size: 1.15em;
+  font-style: normal;
+  font-weight: 650;
+  text-align: center;
+  white-space: nowrap;
+}
+.squint-calm small {
+  color: var(--dv-secondary);
+}
+/* a low stage of a small window */
+@media (max-width: 1240px), (max-height: 820px) {
+  .squint-loud b {
+    font-size: 1.5em;
+  }
+  .squint-calm {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 1em;
+    padding-inline: 1.5em;
+  }
+  .squint-calm > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .squint-calm small {
+    display: none;
+  }
+  @supports (width: 1cqh) {
+    .squint-calm b {
+      font-size: min(27cqh, calc(44cqw / var(--wide)));
+    }
+  }
+}
+@media (max-width: 1040px) {
+  .squint-calm {
+    padding-inline: 1.1em;
+  }
+  .squint-calm > span,
+  .squint-calm i {
+    font-size: 1em;
+  }
+  .squint-calm i {
+    padding-inline: 1em;
+  }
+}
+@media (max-width: 860px), (max-height: 500px) {
+  .plate.is-lab:not(.is-3d) .squint.dv-specimen-stage {
+    aspect-ratio: 1 / 1.05;
+  }
+  .squint-loud {
+    padding-bottom: 4em;
+  }
+  .squint-loud b {
+    font-size: 1.15em;
+    hyphens: auto;
+  }
+  .squint-calm {
+    grid-template: auto 1fr auto auto / minmax(0, 1fr);
+    gap: 1em;
+    align-items: start;
+    padding: 1em 1.1em 3.8em;
+  }
+  .squint-calm > span,
+  .squint-calm small {
+    display: block;
+    font-size: 1em;
+  }
+  .squint-calm i {
+    justify-self: stretch;
+    padding: 0.8em 0.5em;
+    font-size: 1em;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .squint-side > :first-child {
+    transition: none;
+  }
+}

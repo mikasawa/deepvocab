@@ -1,0 +1,12 @@
+/* A street at first light, drawn twice. Only when its lamps change differs. */
+.dusk {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.dusk-lamp :is(.light, .bulb) {
+  visibility: hidden;
+}
+.dusk-lamp[data-on] :is(.light, .bulb) {
+  visibility: visible;
+}

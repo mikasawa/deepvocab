@@ -1,0 +1,349 @@
+/* ───────── Specimens
+   Every canvas reads its palette from these custom properties
+   (`readSpecimenPalette`), so labs follow Light / Dark with zero hard-coded chrome.
+   Plain hex values on purpose: canvas `fillStyle` must parse them directly. */
+.dv-specimen,
+.dv-tuning {
+  --specimen-bg: var(--sunken, #f8f8f5);
+  --bg-plate: var(--sunken, #f8f8f5);
+  --bg-canvas: var(--sunken, #f8f8f5);
+  --bg-surface: var(--mat, #ffffff);
+  --ink-primary: var(--ink, #0d0e10);
+  --ink-secondary: var(--slate, #5c5f67);
+  --ink-muted: #8a8d94;
+  --border-subtle: var(--hair, #e0e0da);
+  --specimen-grid: rgba(13, 14, 16, 0.09);
+  --specimen-dot: rgba(13, 14, 16, 0.16);
+  --specimen-accent: var(--signal, #e04f16);
+  --specimen-accent-soft: rgba(224, 79, 22, 0.14);
+  --specimen-accent-alt: var(--slate, #60636b);
+  --accent-graphics: var(--signal, #e04f16);
+  --accent-gamefeel: var(--signal, #e04f16);
+  --accent-design: var(--signal, #e04f16);
+  --accent-motion: var(--signal, #e04f16);
+  --accent-audio: var(--signal, #e04f16);
+  --color-danger: var(--danger, #b3261e);
+  --color-success: var(--success, #2e7d4f);
+  --dv-plate: var(--specimen-bg);
+  --dv-surface: var(--bg-surface);
+  --dv-ink: var(--ink-primary);
+  --dv-secondary: var(--ink-secondary);
+  --dv-rule: var(--border-subtle);
+  --dv-rule-2: var(--hair-2, #cdcdc6);
+  --dv-accent: var(--specimen-accent);
+  --dv-press: var(--press, #ecece7);
+  --dv-press-2: var(--press-2, #e1e1db);
+}
+.dv-specimen {
+  min-width: 0;
+  width: 100%;
+  color: var(--dv-ink);
+  background: var(--dv-plate);
+  overflow: hidden;
+  overflow: clip;
+  font: 500 13px/1.35 var(--f-d, system-ui, sans-serif);
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  container-type: inline-size;
+  /* One percent of the lab's width, roughly, where container units are missing. */
+  --cq: 0.65vw;
+}
+@media (max-width: 860px), (max-height: 500px) {
+  .dv-specimen {
+    --cq: 1vw;
+  }
+}
+@supports (width: 1cqw) {
+  .dv-specimen {
+    --cq: 1cqw;
+  }
+}
+[data-theme='dark'] .dv-specimen,
+.dv-specimen[data-theme='dark'] {
+  --ink-muted: #6b6e76;
+  --specimen-grid: rgba(242, 242, 238, 0.09);
+  --specimen-dot: rgba(242, 242, 238, 0.17);
+  --specimen-accent-soft: rgba(255, 90, 31, 0.18);
+  color-scheme: dark;
+}
+.dv-specimen,
+.dv-specimen * {
+  box-sizing: border-box;
+}
+.dv-specimen-stage {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--dv-plate);
+}
+.dv-specimen-stage canvas {
+  display: block;
+  width: 100%;
+}
+.dv-specimen-stage canvas[data-drag] {
+  touch-action: none;
+  cursor: grab;
+}
+.dv-specimen-stage canvas[data-drag]:active {
+  cursor: grabbing;
+}
+
+/* ───────── the same drawing twice under a line you drag */
+.dv-split {
+  container-type: size;
+}
+.dv-side {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.dv-side[data-side='before'] {
+  clip-path: inset(0 calc(100% - var(--split)) 0 0);
+}
+.dv-side[data-side='after'] {
+  clip-path: inset(0 0 0 var(--split));
+}
+.dv-line {
+  position: absolute;
+  inset: 0 auto 0 var(--split);
+  width: 44px;
+  margin-left: -22px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.dv-line::before {
+  content: '';
+  position: absolute;
+  inset: 0 calc(50% - 1px);
+  background: #fff;
+  box-shadow: 0 0 0 0.5px rgb(13 14 16 / 0.3);
+}
+.dv-line .knob {
+  left: 50%;
+}
+
+/* ───────── controls: one line right under the drawing, on the paper of the page */
+.dv-specimen-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+  padding-top: 12px;
+}
+/* the finer settings, inside "How it works" */
+.dv-tuning {
+  --dv-surface: var(--frame);
+  display: grid;
+  gap: 10px;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.dv-reading {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.dv-control {
+  display: grid;
+  flex: 1 1 130px;
+  min-width: 0;
+}
+.dv-control-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  color: var(--dv-ink);
+  font-weight: 600;
+}
+.dv-control-val {
+  color: var(--dv-secondary);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.dv-slider {
+  appearance: none;
+  width: 100%;
+  min-width: 0;
+  height: 22px;
+  margin: 0;
+  cursor: pointer;
+  background: linear-gradient(var(--dv-rule-2) 0 0) center / 100% 2px no-repeat;
+}
+.dv-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--dv-ink);
+  box-shadow: 0 0 0 3px var(--dv-surface);
+}
+.dv-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--dv-ink);
+  box-shadow: 0 0 0 3px var(--dv-surface);
+}
+/* The slider a lab is about. */
+.dv-control[data-main] {
+  flex: 3 1 260px;
+}
+.dv-control[data-main] .dv-slider::-webkit-slider-thumb {
+  background: var(--dv-accent);
+}
+.dv-control[data-main] .dv-slider::-moz-range-thumb {
+  background: var(--dv-accent);
+}
+/* The focus ring goes around the knob; around the whole slider it would cut its title. */
+.dv-specimen .dv-slider:focus-visible {
+  outline: none;
+}
+.dv-slider:focus-visible::-webkit-slider-thumb {
+  box-shadow:
+    0 0 0 2px var(--dv-surface),
+    0 0 0 4px var(--dv-ink);
+}
+.dv-slider:focus-visible::-moz-range-thumb {
+  box-shadow:
+    0 0 0 2px var(--dv-surface),
+    0 0 0 4px var(--dv-ink);
+}
+.dv-seg {
+  display: flex;
+  flex-wrap: wrap;
+  max-width: 100%;
+  gap: 2px;
+  overflow: hidden;
+  border-radius: 6px;
+}
+.dv-btn,
+.dv-seg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  appearance: none;
+  margin: 0;
+  min-height: 34px;
+  max-width: 100%;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  font: 600 13px/1.15 var(--f-d, system-ui, sans-serif);
+  letter-spacing: -0.01em;
+  color: var(--dv-ink);
+  background: var(--dv-press);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition:
+    background-color 140ms cubic-bezier(0.23, 1, 0.32, 1),
+    color 140ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.dv-seg-btn {
+  flex: 1 1 auto;
+  border-radius: 0;
+}
+.dv-btn[data-primary],
+:is(.dv-btn, .dv-seg-btn)[aria-pressed='true'] {
+  color: var(--dv-surface);
+  background: var(--dv-ink);
+}
+.dv-specimen :is(button, input, canvas):focus-visible {
+  outline: 2px solid var(--dv-ink);
+  outline-offset: 2px;
+}
+.dv-specimen .dv-seg-btn:focus-visible {
+  outline-color: currentColor;
+  outline-offset: -5px;
+}
+.dv-specimen canvas:focus-visible {
+  outline-offset: -3px;
+}
+.dv-specimen :disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+@media (hover: hover) {
+  :is(.dv-btn, .dv-seg-btn):enabled:not([aria-pressed='true'], [data-primary]):hover {
+    background: var(--dv-press-2);
+  }
+}
+@media (pointer: coarse) {
+  :is(.dv-btn, .dv-seg-btn) {
+    min-height: 40px;
+  }
+  .dv-slider {
+    height: 34px;
+  }
+}
+/* On a phone the lab is as wide as the screen, so this needs no container query. */
+@media (max-width: 460px) {
+  .dv-specimen-controls {
+    gap: 10px 14px;
+  }
+  .dv-control[data-main] {
+    flex-basis: 100%;
+  }
+  .dv-seg {
+    flex: 1 1 100%;
+  }
+  .dv-seg-btn {
+    padding-inline: 6px;
+  }
+  .dv-btn {
+    flex-grow: 1;
+  }
+}
+
+/* ───────── the drawing takes all the room the page gives it, less one line of controls */
+.plate.is-lab:not(.is-3d) .dv-specimen {
+  background: none;
+}
+.plate.is-lab:not(.is-3d) .dv-specimen-stage {
+  border-radius: 6px;
+}
+.plate.is-lab > .dv-specimen {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.plate.is-lab .dv-specimen-stage {
+  flex: 1 1 0;
+  min-height: 0;
+  height: auto !important;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.plate.is-lab .dv-specimen-controls {
+  flex: none;
+}
+@media (max-width: 860px), (max-height: 500px) {
+  .plate.is-lab:not(.is-3d) .dv-specimen-stage {
+    border-radius: 0;
+  }
+  .dv-specimen-controls {
+    padding-inline: var(--side);
+  }
+  .plate.is-lab:not(.is-3d) .dv-specimen-stage {
+    flex: none;
+    height: auto !important;
+    aspect-ratio: 16 / 10;
+  }
+  /* these are drawn at one height and would lose their top and bottom */
+  .plate.is-lab .dv-specimen-stage.dv-drawn {
+    aspect-ratio: auto;
+  }
+}
+
+@media (max-width: 860px), (max-height: 500px) {
+  .plate.is-lab:not(.is-3d) .dv-specimen-stage.dv-split {
+    aspect-ratio: 1 / 0.82;
+  }
+}

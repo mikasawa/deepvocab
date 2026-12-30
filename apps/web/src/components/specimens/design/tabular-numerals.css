@@ -1,0 +1,81 @@
+/* One stopwatch and its laps, twice. Only the width of the digits differs. */
+.dv-specimen-stage.tnum,
+.plate.is-lab .dv-specimen-stage.tnum {
+  display: grid;
+  grid-template: minmax(0, 1fr) / repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  background: none;
+  container-type: size;
+}
+.tnum-side {
+  --unit: 0.6vw;
+  min-width: 0;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  padding: calc(2 * var(--unit)) calc(3 * var(--unit)) calc(1.4 * var(--unit));
+  background: var(--dv-surface);
+  font-size: clamp(14px, calc(1.6 * var(--unit)), 24px);
+  font-weight: 600;
+}
+@supports (width: 1cqh) {
+  .tnum-side {
+    --unit: min(1.72cqh, 0.8cqw);
+  }
+}
+.tnum-side p {
+  color: var(--dv-secondary);
+}
+.tnum-side i {
+  color: var(--dv-accent);
+  font-style: normal;
+}
+.tnum-clock {
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 700 calc(15.4 * var(--unit)) / 1 var(--f-d, system-ui, sans-serif);
+  font-variant-numeric: inherit;
+  letter-spacing: -0.035em;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.tnum-side li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: calc(0.55 * var(--unit)) 0;
+  border-top: 1px solid var(--dv-rule);
+  color: var(--dv-secondary);
+}
+.tnum-side li b {
+  color: var(--dv-ink);
+  font-size: calc(4 * var(--unit));
+  font-weight: 700;
+  line-height: 1.1;
+}
+@media (max-width: 860px), (max-height: 500px) {
+  .plate.is-lab:not(.is-3d) .dv-specimen-stage.tnum {
+    aspect-ratio: 1 / 1.4;
+    grid-template: repeat(2, minmax(0, 1fr)) / minmax(0, 1fr);
+  }
+  .tnum-side {
+    --unit: 1.3vw;
+  }
+  .tnum-side li:last-child {
+    display: none;
+  }
+}
+@supports (width: 1cqh) {
+  @media (max-width: 860px), (max-height: 500px) {
+    .tnum-side {
+      --unit: min(0.95cqh, 1.75cqw);
+    }
+  }
+}

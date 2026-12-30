@@ -1,0 +1,18 @@
+{
+  "name": "@deepvocab/core",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Shared craft vocabulary dataset, 8-language i18n, symptom search, prompt pack generator, and dataset validators.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./types": "./src/types/vocab.ts",
+    "./data/domains": "./src/data/domains/index.ts",
+    "./data/*": "./src/data/*.ts",
+    "./i18n/locales/*": "./src/i18n/locales/*.ts",
+    "./i18n/*": "./src/i18n/*.ts",
+    "./lib/*": "./src/lib/*.ts"
+  }
+}

@@ -1,0 +1,146 @@
+/* An article over a picture. The edge of the page is the length of its lines. */
+.article {
+  container-type: size;
+}
+.article-page {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--split);
+  overflow: hidden;
+  padding: 2em 2.4em 3.4em;
+  background: var(--dv-surface);
+  color: var(--dv-ink);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.55;
+  letter-spacing: 0;
+}
+@supports (width: 1cqh) {
+  .article-page {
+    font-size: clamp(14px, 2.9cqh, 25px);
+  }
+}
+/* One column: what does not fit goes on in a next one, out of sight, so no line is cut in half. */
+.article-page > div {
+  height: 100%;
+  columns: 1;
+  column-gap: 6em;
+  column-fill: auto;
+  orphans: 1;
+  widows: 1;
+}
+/* Ten letters' height wide: tells the lab how large the type is. */
+.article-page > i {
+  position: absolute;
+  width: 10em;
+  visibility: hidden;
+}
+.article-page h3 {
+  margin-bottom: 0.6em;
+  font-size: 1.9em;
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+/* The foot of the page: how it reads at this width. */
+.article-page strong {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 0.75em 2.4em;
+  border-top: 1px solid var(--dv-rule);
+  background: inherit;
+  font-weight: 700;
+}
+.article-page strong[data-wrong] {
+  color: var(--dv-accent);
+}
+.article-page p + p {
+  margin-top: 0.8em;
+}
+.pier {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  --sky: #cfdde0;
+  --sun: #fbf6e4;
+  --cloud: #e6eeee;
+  --far: #a9bdc3;
+  --sea: #7f9ea8;
+  --glint: #a9c1c8;
+  --wood: #41525a;
+  --deck: #5b6b71;
+  --wall: #f1ece0;
+  --roof: #33434b;
+  --window: #9fb8c0;
+}
+[data-theme='dark'] .pier {
+  --sky: #232c38;
+  --sun: #d9d8cb;
+  --cloud: #2d3845;
+  --far: #1c242e;
+  --sea: #182028;
+  --glint: #34424f;
+  --wood: #0e1318;
+  --deck: #2b343c;
+  --wall: #566370;
+  --roof: #12181e;
+  --window: #edc988;
+}
+.pier [data-c='sky'] {
+  fill: var(--sky);
+}
+.pier [data-c='sun'] {
+  fill: var(--sun);
+}
+.pier [data-c='cloud'] {
+  fill: var(--cloud);
+}
+.pier [data-c='far'] {
+  fill: var(--far);
+}
+.pier [data-c='sea'] {
+  fill: var(--sea);
+}
+.pier [data-c='glint'] {
+  fill: var(--glint);
+}
+.pier [data-c='post'] {
+  fill: var(--wood);
+}
+.pier [data-c='deck'] {
+  fill: var(--deck);
+}
+.pier [data-c='wall'] {
+  fill: var(--wall);
+}
+.pier [data-c='roof'] {
+  fill: var(--roof);
+}
+.pier [data-c='window'] {
+  fill: var(--window);
+}
+.pier [data-c='gull'] {
+  fill: none;
+  stroke: var(--wood);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+@media (max-width: 860px), (max-height: 500px) {
+  .plate.is-lab:not(.is-3d) .dv-specimen-stage.article {
+    aspect-ratio: 1 / 1;
+  }
+  .article-page {
+    padding: 1.3em 26px 3.2em 16px;
+    font-size: 14px;
+  }
+  .article-page h3 {
+    font-size: 1.5em;
+  }
+  .article-page strong {
+    padding-inline: 16px;
+  }
+}

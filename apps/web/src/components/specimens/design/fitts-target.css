@@ -1,0 +1,191 @@
+/* The same alarm twice. Only the size and the place of its Stop button differ. */
+.dv-specimen-stage.fitts,
+.plate.is-lab .dv-specimen-stage.fitts {
+  display: grid;
+  grid-template: minmax(0, 1fr) / repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  background: none;
+  container-type: size;
+  font-size: 16px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.fitts-side {
+  --unit: 0.6vw;
+  position: relative;
+  overflow: hidden;
+  --sky: #dbe5e6;
+  --sun: #f7f3e4;
+  --far: #bccdd1;
+  --hill: #96adb4;
+  --near: #7a949d;
+  --tree: #40555e;
+  --wall: #f0ece0;
+  --lamp: #7a949d;
+  background: var(--sky);
+}
+[data-theme='dark'] .fitts-side {
+  --sky: #1a212b;
+  --sun: #d9d8cb;
+  --far: #232d39;
+  --hill: #1c242e;
+  --near: #141a21;
+  --tree: #0f141a;
+  --wall: #3b4856;
+  --lamp: #edc988;
+}
+@supports (width: 1cqh) {
+  .fitts-side {
+    --unit: min(1.72cqh, 0.8cqw);
+  }
+}
+.fitts-side > * {
+  position: absolute;
+}
+.fitts-dawn {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.fitts-dawn [data-c='sun'] {
+  fill: var(--sun);
+}
+.fitts-dawn [data-c='far'] {
+  fill: var(--far);
+}
+.fitts-dawn [data-c='hill'] {
+  fill: var(--hill);
+}
+.fitts-dawn [data-c='near'] {
+  fill: var(--near);
+}
+.fitts-dawn [data-c='tree'] {
+  fill: var(--tree);
+}
+.fitts-dawn [data-c='wall'] {
+  fill: var(--wall);
+}
+.fitts-dawn [data-c='lamp'] {
+  fill: var(--lamp);
+}
+.fitts-name {
+  top: 1.1em;
+  left: 1.3em;
+  font-size: clamp(14px, calc(1.6 * var(--unit)), 24px);
+  font-weight: 600;
+}
+.fitts-clock,
+.fitts-stop {
+  appearance: none;
+  border: 0;
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.fitts-clock {
+  top: 13%;
+  right: 4%;
+  left: 4%;
+  height: 48%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: none;
+}
+.fitts-clock span {
+  font-size: clamp(16px, calc(2.6 * var(--unit)), 40px);
+  font-weight: 600;
+}
+.fitts-clock b {
+  font-size: calc(20 * var(--unit));
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.055em;
+  white-space: nowrap;
+}
+.fitts-clock strong {
+  font-weight: 800;
+}
+.fitts-side[data-ringing] b {
+  animation: fitts-ring 0.13s linear infinite;
+}
+@keyframes fitts-ring {
+  25% {
+    transform: translateX(-0.018em) rotate(-0.8deg);
+  }
+  75% {
+    transform: translateX(0.018em) rotate(0.8deg);
+  }
+}
+.fitts-stop {
+  background: var(--dv-accent);
+  color: var(--on-act, #fff);
+  font-weight: 700;
+}
+/* What you see is exactly what you can hit. */
+.fitts-side:not([data-near]) .fitts-stop {
+  top: 12px;
+  right: 12px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 13px;
+  line-height: 1.2;
+}
+.fitts-side[data-near] .fitts-stop {
+  right: 4%;
+  bottom: 5%;
+  left: 4%;
+  height: 29%;
+  border-radius: calc(1.2 * var(--unit));
+  font-size: calc(5.4 * var(--unit));
+  letter-spacing: -0.03em;
+}
+.fitts-stop:active {
+  filter: brightness(0.88);
+}
+.fitts-miss {
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border: 2px solid var(--dv-ink);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.fitts-hand {
+  top: 0;
+  left: 0;
+  width: clamp(26px, calc(3 * var(--unit)), 46px);
+  overflow: visible;
+  fill: #fff;
+  stroke: #0d0e10;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+@media (max-width: 860px), (max-height: 500px) {
+  .plate.is-lab:not(.is-3d) .dv-specimen-stage.fitts {
+    aspect-ratio: 1 / 1.16;
+    grid-template: repeat(2, minmax(0, 1fr)) / minmax(0, 1fr);
+  }
+  .fitts-side {
+    --unit: 1vw;
+  }
+}
+@supports (width: 1cqh) {
+  @media (max-width: 860px), (max-height: 500px) {
+    .fitts-side {
+      --unit: min(0.86cqh, 1.8cqw);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fitts-side[data-ringing] b {
+    animation: none;
+  }
+}

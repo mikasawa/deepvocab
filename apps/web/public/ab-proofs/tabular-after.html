@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Treasury · Settlement Liquidity</title>
+<style>
+  :root {
+    --bg: #f6f6f3;
+    --surface: #ffffff;
+    --ink: #121417;
+    --ink-2: #4a4f57;
+    --ink-3: #868b93;
+    --line: #e6e5e0;
+    --line-2: #efeee9;
+    --accent: #1f5eff;
+    --pos: #0f7a4a;
+    --neg: #b42318;
+    --warn: #a15c00;
+    --danger: #c0352b;
+    --danger-bg: #fdf1ef;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Inter", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font: 14px/1.45 var(--sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  .page {
+    max-width: 1280px;
+    height: 720px;
+    margin: 0 auto;
+    padding: 36px 48px 32px;
+    display: grid;
+    grid-template-rows: auto auto 1fr;
+    gap: 24px;
+  }
+
+  /* ---------- Masthead ---------- */
+  .masthead {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 48px;
+    align-items: end;
+  }
+  .eyebrow {
+    display: flex; align-items: center; gap: 8px;
+    margin: 0 0 14px;
+    font: 500 11px/1 var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+  }
+  .live-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--pos);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--pos) 18%, transparent);
+  }
+  .paused .live-dot { background: var(--ink-3); box-shadow: 0 0 0 3px var(--line); }
+  h1 {
+    margin: 0;
+    max-width: 24ch;
+    font-size: 44px;
+    font-weight: 650;
+    line-height: 1.06;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+  .lede {
+    margin: 14px 0 0;
+    max-width: 58ch;
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--ink-2);
+    text-wrap: pretty;
+  }
+
+  .balance { text-align: right; }
+  .balance-label {
+    margin: 0 0 8px;
+    font: 500 11px/1 var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+  }
+  .balance-value {
+    margin: 0;
+    font-family: var(--sans);
+    font-size: 40px;
+    font-weight: 600;
+    line-height: 1.06;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums lining-nums;
+    font-feature-settings: "tnum" 1, "lnum" 1;
+    white-space: nowrap;
+  }
+  .balance-value .cents { color: var(--ink-3); }
+  .balance-meta {
+    margin: 10px 0 0;
+    font: 12px/1 var(--mono);
+    color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .balance-meta .delta { display: inline-block; min-width: 6.5ch; text-align: right; }
+
+  /* ---------- Toolbar ---------- */
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+  .tool-group { display: flex; align-items: center; gap: 12px; }
+  .toolbar .status {
+    margin-left: 12px;
+    font: 12px/1 var(--mono);
+    color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .spacer { flex: 1; }
+  .rule { width: 1px; height: 24px; background: var(--line); margin: 0 12px; }
+
+  .icon-btn {
+    position: relative;
+    width: 32px; height: 32px;
+    display: inline-grid; place-items: center;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--ink-2);
+    cursor: pointer;
+    transition: background-color .15s, color .15s, border-color .15s, transform .1s;
+  }
+  /* Invisible 44×44 hit area (Fitts's Law) */
+  .icon-btn::before {
+    content: "";
+    position: absolute;
+    left: 50%; top: 50%;
+    width: 44px; height: 44px;
+    transform: translate(-50%, -50%);
+  }
+  .icon-btn:hover { color: var(--ink); border-color: #d3d2cc; background: #fbfbf9; }
+  .icon-btn:active { transform: scale(0.96); }
+  .icon-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .icon-btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .icon-btn[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+  .icon-btn.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 28%, var(--line)); }
+  .icon-btn.danger:hover { background: var(--danger-bg); border-color: var(--danger); }
+  .icon-btn.danger.armed { background: var(--danger); color: #fff; border-color: var(--danger); }
+  .danger-hint {
+    font: 12px/1 var(--mono);
+    color: var(--danger);
+    opacity: 0; transition: opacity .15s;
+    margin-right: 10px;
+  }
+  .danger-hint.show { opacity: 1; }
+
+  /* Tooltips */
+  .icon-btn[data-tip]::after {
+    content: attr(data-tip);
+    position: absolute;
+    top: calc(100% + 10px); left: 50%;
+    transform: translateX(-50%) translateY(-2px);
+    padding: 5px 8px;
+    border-radius: 6px;
+    background: var(--ink); color: #fff;
+    font: 500 11px/1 var(--sans);
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .12s, transform .12s;
+    z-index: 2;
+  }
+  .icon-btn[data-tip]:hover::after,
+  .icon-btn[data-tip]:focus-visible::after { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ---------- Table ---------- */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+    align-self: start;
+  }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  thead th {
+    padding: 12px 20px;
+    font: 500 11px/1 var(--mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    text-align: left;
+    background: #fbfbf9;
+    border-bottom: 1px solid var(--line);
+  }
+  tbody td {
+    height: 52px;
+    padding: 0 20px;
+    border-bottom: 1px solid var(--line-2);
+    white-space: nowrap;
+  }
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr:hover td { background: #fafaf7; }
+  .num {
+    text-align: right;
+    font-family: var(--mono);
+    font-size: 13.5px;
+    font-variant-numeric: tabular-nums lining-nums slashed-zero;
+    font-feature-settings: "tnum" 1, "lnum" 1, "zero" 1;
+  }
+  th.num { text-align: right; font: 500 11px/1 var(--mono); }
+  col.c-region { width: 24%; }
+  col.c-vol { width: 19%; }
+  col.c-tp { width: 16%; }
+  col.c-p95 { width: 12%; }
+  col.c-delta { width: 13%; }
+  col.c-status { width: 16%; }
+
+  .region { display: flex; flex-direction: column; gap: 3px; }
+  .region b { font-weight: 560; letter-spacing: -0.01em; }
+  .region span { font: 11.5px/1 var(--mono); color: var(--ink-3); }
+  .unit { color: var(--ink-3); }
+  .pos { color: var(--pos); }
+  .neg { color: var(--neg); }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 9px 4px 8px;
+    border-radius: 999px;
+    font: 500 12px/1 var(--sans);
+    border: 1px solid currentColor;
+  }
+  .pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .pill.ok { color: var(--pos); background: color-mix(in srgb, var(--pos) 7%, #fff); border-color: color-mix(in srgb, var(--pos) 22%, #fff); }
+  .pill.warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 7%, #fff); border-color: color-mix(in srgb, var(--warn) 24%, #fff); }
+  .pill.bad { color: var(--neg); background: color-mix(in srgb, var(--neg) 7%, #fff); border-color: color-mix(in srgb, var(--neg) 22%, #fff); }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 24px;
+    transform: translate(-50%, 8px);
+    padding: 10px 14px;
+    background: var(--ink); color: #fff;
+    border-radius: 8px;
+    font: 13px/1 var(--sans);
+    opacity: 0; pointer-events: none;
+    transition: opacity .18s, transform .18s;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<main class="page" id="app">
+  <header class="masthead">
+    <div>
+      <p class="eyebrow"><span class="live-dot" aria-hidden="true"></span><span id="liveLabel">Live · Treasury telemetry</span></p>
+      <h1>Real-time settlement liquidity across global clusters</h1>
+      <p class="lede">Aggregated balances, routed volume and latency for every settlement cluster, sampled every 600&nbsp;ms. Figures are provisional until the end-of-day ledger close.</p>
+    </div>
+    <div class="balance" aria-live="off">
+      <p class="balance-label">Total settled balance</p>
+      <p class="balance-value" id="balance">$14,829,410<span class="cents">.82</span></p>
+      <p class="balance-meta">24h <span class="delta pos" id="balanceDelta">+1.84%</span> · USD</p>
+    </div>
+  </header>
+
+  <div class="toolbar" role="toolbar" aria-label="Snapshot actions">
+    <div class="tool-group">
+      <button class="icon-btn" id="btnRefresh" type="button" aria-label="Refresh" data-tip="Refresh">
+        <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+      </button>
+      <button class="icon-btn" id="btnPause" type="button" aria-label="Pause live updates" aria-pressed="false" data-tip="Pause live">
+        <svg viewBox="0 0 24 24" id="pauseIcon"><path d="M9 5v14M15 5v14"/></svg>
+      </button>
+      <button class="icon-btn" id="btnExport" type="button" aria-label="Export CSV" data-tip="Export CSV">
+        <svg viewBox="0 0 24 24"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
+      </button>
+      <span class="status" id="tickStatus">Tick 0 · 600 ms</span>
+    </div>
+    <div class="spacer"></div>
+    <span class="danger-hint" id="dangerHint" role="status">Click again to delete</span>
+    <div class="rule" aria-hidden="true"></div>
+    <button class="icon-btn danger" id="btnDelete" type="button" aria-label="Delete snapshot" data-tip="Delete snapshot">
+      <svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4h6v3"/></svg>
+    </button>
+  </div>
+
+  <section class="panel" aria-label="Cluster metrics">
+    <table>
+      <colgroup>
+        <col class="c-region"><col class="c-vol"><col class="c-tp"><col class="c-p95"><col class="c-delta"><col class="c-status">
+      </colgroup>
+      <thead>
+        <tr>
+          <th scope="col">Region</th>
+          <th scope="col" class="num">Volume USD</th>
+          <th scope="col" class="num">Throughput req/s</th>
+          <th scope="col" class="num">P95 ms</th>
+          <th scope="col" class="num">24h Delta %</th>
+          <th scope="col">Status</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </section>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  "use strict";
+  const TICK = 600;
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const seed = () => [
+    { region: "US East",      code: "use1 · Virginia",   vol: 4218930.44, tp: 18420, p95: 42.1,  delta:  2.41 },
+    { region: "EU Central",   code: "euc1 · Frankfurt",  vol: 3107845.19, tp: 14205, p95: 38.6,  delta:  1.12 },
+    { region: "Asia Pacific", code: "apne1 · Tokyo",     vol: 2894112.70, tp: 12988, p95: 57.4,  delta: -0.68 },
+    { region: "UK South",     code: "uks1 · London",     vol: 1986420.03, tp:  9310, p95: 35.2,  delta:  0.94 },
+    { region: "South America",code: "sae1 · São Paulo",  vol: 1402377.58, tp:  6744, p95: 88.9,  delta: -2.37 },
+    { region: "Middle East",  code: "mec1 · Dubai",      vol: 1219724.88, tp:  5102, p95: 121.3, delta:  4.05 },
+  ];
+
+  let data = seed();
+  let shown = data.map(r => ({ ...r }));
+  let from = shown.map(r => ({ ...r }));
+  let balance = 14829410.82, balanceShown = balance, balanceFrom = balance;
+  let balanceDelta = 1.84;
+  let tStart = performance.now();
+  let paused = false, ticks = 0;
+
+  const $ = id => document.getElementById(id);
+  const tbody = $("rows");
+
+  const fmtInt = n => Math.round(n).toLocaleString("en-US");
+  const fmtFix = (n, d) => n.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+  const fmtSigned = n => (n >= 0 ? "+" : "−") + Math.abs(n).toFixed(2);
+
+  const status = r => r.p95 > 110 || r.delta < -3 ? ["bad", "Degraded"]
+                    : r.p95 > 80 || r.delta < -1.5 ? ["warn", "Watch"]
+                    : ["ok", "Healthy"];
+
+  // Build rows once; update text only (no layout thrash)
+  const cells = data.map(r => {
+    const tr = document.createElement("tr");
+    tr.innerHTML =
+      `<td><div class="region"><b>${r.region}</b><span>${r.code}</span></div></td>` +
+      `<td class="num" data-k="vol"></td>` +
+      `<td class="num" data-k="tp"></td>` +
+      `<td class="num" data-k="p95"></td>` +
+      `<td class="num" data-k="delta"></td>` +
+      `<td><span class="pill"></span></td>`;
+    tbody.appendChild(tr);
+    return {
+      vol: tr.querySelector('[data-k="vol"]'),
+      tp: tr.querySelector('[data-k="tp"]'),
+      p95: tr.querySelector('[data-k="p95"]'),
+      delta: tr.querySelector('[data-k="delta"]'),
+      pill: tr.querySelector(".pill"),
+    };
+  });
+
+  const walk = (v, pct, min, max) => Math.min(max, Math.max(min, v * (1 + (Math.random() * 2 - 1) * pct)));
+
+  function step() {
+    data = data.map(r => ({
+      ...r,
+      vol: walk(r.vol, 0.0018, 1e5, 9e6) + Math.random() * 900,
+      tp: walk(r.tp, 0.025, 500, 40000),
+      p95: walk(r.p95, 0.04, 12, 180),
+      delta: Math.max(-9.99, Math.min(9.99, r.delta + (Math.random() * 2 - 1) * 0.06)),
+    }));
+    balance += (Math.random() * 2 - 0.85) * 2400;
+    balanceDelta = Math.max(-9.99, Math.min(9.99, balanceDelta + (Math.random() * 2 - 1) * 0.015));
+    from = shown.map(r => ({ ...r }));
+    balanceFrom = balanceShown;
+    tStart = performance.now();
+    ticks++;
+    $("tickStatus").textContent = `Tick ${ticks.toLocaleString("en-US")} · 600 ms`;
+    kickRender();
+  }
+
+  const ease = t => 1 - Math.pow(1 - t, 3);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  let rafId = 0;
+
+  function kickRender() {
+    if (!rafId && !document.hidden) rafId = requestAnimationFrame(render);
+  }
+
+  function render(now) {
+    rafId = 0;
+    const raw = reduceMotion ? 1 : Math.min(1, Math.max(0, (performance.now() - tStart) / (TICK * 0.85)));
+    const t = ease(raw);
+    shown = data.map((r, i) => ({
+      ...r,
+      vol: lerp(from[i].vol, r.vol, t),
+      tp: lerp(from[i].tp, r.tp, t),
+      p95: lerp(from[i].p95, r.p95, t),
+      delta: lerp(from[i].delta, r.delta, t),
+    }));
+    balanceShown = lerp(balanceFrom, balance, t);
+
+    shown.forEach((r, i) => {
+      const c = cells[i];
+      c.vol.textContent = fmtFix(r.vol, 2);
+      c.tp.textContent = fmtInt(r.tp);
+      c.p95.textContent = r.p95.toFixed(1);
+      c.delta.textContent = fmtSigned(r.delta);
+      c.delta.className = "num " + (r.delta >= 0 ? "pos" : "neg");
+      const [cls, label] = status(data[i]);
+      if (c.pill.dataset.s !== cls) { c.pill.className = "pill " + cls; c.pill.textContent = label; c.pill.dataset.s = cls; }
+    });
+
+    const [whole, cents] = fmtFix(balanceShown, 2).split(".");
+    $("balance").firstChild.nodeValue = "$" + whole;
+    $("balance").lastChild.textContent = "." + cents;
+    const bd = $("balanceDelta");
+    bd.textContent = fmtSigned(balanceDelta) + "%";
+    bd.className = "delta " + (balanceDelta >= 0 ? "pos" : "neg");
+
+    if (raw < 1 && !document.hidden) rafId = requestAnimationFrame(render);
+  }
+
+  let timer = setInterval(() => { if (!paused && !document.hidden) step(); }, TICK);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { cancelAnimationFrame(rafId); rafId = 0; }
+    else kickRender();
+  });
+  kickRender();
+
+  // ---------- Toast ----------
+  let toastT;
+  function toast(msg) {
+    const el = $("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastT);
+    toastT = setTimeout(() => el.classList.remove("show"), 1800);
+  }
+
+  // ---------- Actions ----------
+  $("btnRefresh").addEventListener("click", () => {
+    clearInterval(timer);
+    step();
+    timer = setInterval(() => { if (!paused) step(); }, TICK);
+    toast("Snapshot refreshed");
+  });
+
+  $("btnPause").addEventListener("click", e => {
+    paused = !paused;
+    const b = e.currentTarget;
+    b.setAttribute("aria-pressed", String(paused));
+    b.setAttribute("aria-label", paused ? "Resume live updates" : "Pause live updates");
+    b.dataset.tip = paused ? "Resume live" : "Pause live";
+    $("pauseIcon").innerHTML = paused ? '<path d="M8 5l11 7-11 7z"/>' : '<path d="M9 5v14M15 5v14"/>';
+    $("app").classList.toggle("paused", paused);
+    $("liveLabel").textContent = paused ? "Paused · Treasury telemetry" : "Live · Treasury telemetry";
+  });
+
+  $("btnExport").addEventListener("click", () => {
+    const head = ["Region", "Volume USD", "Throughput req/s", "P95 ms", "24h Delta %", "Status"];
+    const lines = data.map(r => [r.region, r.vol.toFixed(2), Math.round(r.tp), r.p95.toFixed(1), r.delta.toFixed(2), status(r)[1]]);
+    const csv = [head, ...lines].map(row => row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    const a = Object.assign(document.createElement("a"), { href: url, download: `liquidity-snapshot-${Date.now()}.csv` });
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast("CSV exported");
+  });
+
+  // Destructive: two-step confirm, spatially isolated at the far end of the toolbar
+  let armT;
+  const del = $("btnDelete"), hint = $("dangerHint");
+  const disarm = () => { del.classList.remove("armed"); hint.classList.remove("show"); del.setAttribute("aria-label", "Delete snapshot"); };
+  del.addEventListener("click", () => {
+    if (!del.classList.contains("armed")) {
+      del.classList.add("armed");
+      hint.classList.add("show");
+      del.setAttribute("aria-label", "Confirm delete snapshot");
+      clearTimeout(armT);
+      armT = setTimeout(disarm, 3000);
+      return;
+    }
+    clearTimeout(armT);
+    disarm();
+    ticks = 0;
+    data = seed();
+    from = data.map(r => ({ ...r }));
+    shown = data.map(r => ({ ...r }));
+    balance = balanceShown = balanceFrom = 14829410.82;
+    balanceDelta = 1.84;
+    $("tickStatus").textContent = "Tick 0 · 600 ms";
+    toast("Snapshot deleted");
+  });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") disarm(); });
+})();
+</script>
+</body>
+</html>

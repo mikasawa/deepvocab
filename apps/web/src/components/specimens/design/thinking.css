@@ -1,0 +1,599 @@
+/* Labs for words that carry a way of thinking (MECE, poka-yoke, natural mapping …).
+   Three group colours that only ever mean "which one is this", with the signal colour
+   kept for trouble. */
+.dv-think {
+  --g1: #3a73a3;
+  --g1-ink: #ffffff;
+  --g2: #e0a92c;
+  --g2-ink: #0d0e10;
+  --g3: #3a7d68;
+  --g3-ink: #ffffff;
+  --think-pit: #dedfd9;
+}
+[data-theme='dark'] .dv-think,
+.dv-think[data-theme='dark'] {
+  --g1: #6b9fcb;
+  --g1-ink: #0d0e10;
+  --g2: #dfae45;
+  --g3: #62ad94;
+  --g3-ink: #0d0e10;
+  --think-pit: #050506;
+}
+.dv-think .dv-specimen-stage {
+  height: 380px;
+}
+.dv-think .think-fill {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.think-drag {
+  cursor: grab;
+  outline: none;
+  touch-action: pan-y;
+}
+.think-drag[role='button'] {
+  touch-action: none;
+}
+.think-drag:active {
+  cursor: grabbing;
+}
+.think-drag:focus-visible {
+  stroke: var(--dv-ink);
+  stroke-width: 2;
+}
+/* A phone has room below the fold, so each lab asks for the height it needs. */
+@media (max-width: 860px), (max-height: 500px) {
+  .plate.is-lab:not(.is-3d) .dv-think .dv-specimen-stage {
+    aspect-ratio: auto;
+    height: var(--think-h, 380px) !important;
+  }
+}
+
+/* ───────── two whole screens next to each other */
+.plate.is-lab .dv-specimen-stage.think-pair {
+  container-type: size;
+  display: grid;
+  grid-template: minmax(0, 1fr) / repeat(2, minmax(0, 1fr));
+  gap: 2px;
+  background: var(--dv-rule-2);
+}
+.think-pair > section {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  background: var(--dv-plate);
+  font-size: 15px;
+}
+@supports (width: 1cqh) {
+  .think-pair > :is(section, h3) {
+    font-size: clamp(13px, min(2.5cqh, 1.5cqw), 24px);
+  }
+}
+@media (max-width: 620px) {
+  .plate.is-lab .dv-specimen-stage.think-pair {
+    grid-template: repeat(2, minmax(0, 1fr)) / minmax(0, 1fr);
+  }
+  .think-pair > :is(section, h3) {
+    font-size: 14px;
+  }
+}
+
+/* ───────── Information Scent: one shop, two ways to name its pages */
+.plate.is-lab .dv-specimen-stage.is {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+@media (max-width: 620px) {
+  .plate.is-lab .dv-specimen-stage.is {
+    grid-template-rows: auto repeat(2, minmax(0, 1fr));
+  }
+}
+.is-goal {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  padding: 0.62em 1em;
+  background: var(--dv-surface);
+}
+.is .is-goal {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+@supports (width: 1cqh) {
+  .is .is-goal {
+    font-size: clamp(20px, 5.4cqh, 46px);
+  }
+}
+.is svg {
+  flex: none;
+  width: 1.7em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.is .is-goal svg {
+  color: var(--dv-accent);
+}
+.is-menu {
+  position: absolute;
+  inset: 0.6em 2em 2.8em;
+  display: grid;
+  grid-template-rows: repeat(5, minmax(0, 1fr));
+}
+.is-menu > li:not([aria-hidden]) {
+  display: grid;
+}
+.is-menu > li + li:not(:nth-child(2), [aria-hidden]) {
+  border-top: 1px solid var(--dv-rule);
+}
+.is-menu button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6em;
+  min-width: 0;
+  color: var(--dv-ink);
+  font-size: 2.4em;
+  font-weight: 650;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  text-align: left;
+}
+@supports (width: 1cqh) {
+  .is .is-menu button {
+    font-size: clamp(16px, min(6.2cqh, 3.3cqw), 56px);
+  }
+}
+/* Opened, and it was not that: the way back leaves it crossed out. */
+.is-menu button[data-seen]:not([data-right]) {
+  color: var(--dv-secondary);
+}
+.is-menu button[data-seen]:not([data-right]) span {
+  text-decoration: line-through;
+  text-decoration-thickness: 0.07em;
+}
+.is-menu button[data-seen][data-right] {
+  color: var(--dv-accent);
+}
+.is-trail {
+  position: absolute;
+  inset: 0;
+  color: var(--dv-secondary);
+  opacity: 0.6;
+  pointer-events: none;
+}
+.is .is-trail svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.is-guide {
+  position: absolute;
+  transition:
+    left 420ms cubic-bezier(0.3, 0.9, 0.3, 1),
+    top 420ms cubic-bezier(0.3, 0.9, 0.3, 1);
+  pointer-events: none;
+}
+.is-guide svg {
+  display: block;
+  width: 1.7em;
+  fill: var(--dv-ink);
+  stroke: var(--dv-plate);
+  stroke-width: 1.6;
+}
+
+@media (max-width: 620px) {
+  .is.think-pair .is-goal {
+    font-size: 22px;
+  }
+  .is .is-menu button {
+    font-size: 26px;
+  }
+}
+
+/* ───────── Make Illegal States Unrepresentable: one page, four switches or one handle */
+.il > section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1.8em;
+  padding: 1.6em 1.8em 0;
+}
+.il-screen {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 1.4em 1.5em 0;
+  border-radius: 1em 1em 0 0;
+  background: var(--dv-surface);
+}
+.il-screen h3 {
+  font-size: 1.7em;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+.il-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin-top: 1em;
+}
+.il-body ul {
+  height: 100%;
+  display: grid;
+  grid-template-rows: repeat(5, minmax(0, 1fr));
+}
+.il-body li {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  border-top: 1px solid var(--dv-rule);
+  font-size: 1.1em;
+  font-weight: 600;
+}
+.il-body li span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.il-body li svg {
+  flex: none;
+  width: 2.4em;
+  border-radius: 0.4em;
+  background: var(--g2);
+  fill: var(--g2-ink);
+}
+.il-body li:nth-child(3n + 2) svg {
+  background: var(--g1);
+  fill: var(--g1-ink);
+}
+.il-body li:nth-child(3n) svg {
+  background: var(--g3);
+  fill: var(--g3-ink);
+}
+.il-layer {
+  position: absolute;
+  inset: 0 0 12%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7em;
+  font-size: 1.35em;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  text-align: center;
+}
+.il-layer svg {
+  width: 4.4em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.il-layer circle {
+  stroke: var(--dv-rule-2);
+}
+.il-layer svg:only-child {
+  width: 6.4em;
+  animation: il-spin 0.9s linear infinite;
+}
+.il-layer svg[data-still] {
+  animation: none;
+}
+@keyframes il-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.il-layer[data-error] {
+  color: var(--color-danger);
+}
+.il-layer span {
+  padding: 0.6em 1.1em;
+  border-radius: 0.4em;
+  background: var(--dv-ink);
+  color: var(--dv-surface);
+  font-size: 0.85em;
+}
+.il-knobs {
+  --row: 4.6em;
+  position: relative;
+  align-self: center;
+  display: grid;
+  grid-auto-rows: var(--row);
+  width: 9.6em;
+}
+.il .pl-tag {
+  right: 12px;
+  left: auto;
+}
+.il-knobs :is(button, label) {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  color: var(--dv-secondary);
+  font-size: 1.1em;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  text-align: left;
+  cursor: pointer;
+}
+.il-knobs :is(button[aria-checked='true'], label[data-on]) {
+  color: var(--dv-ink);
+}
+.il-knobs button i {
+  position: relative;
+  flex: none;
+  width: 3.2em;
+  height: 1.8em;
+  border-radius: 0.9em;
+  background: var(--dv-rule-2);
+}
+.il-knobs button i::after,
+.il-knobs > i {
+  content: '';
+  position: absolute;
+  width: 1.4em;
+  height: 1.4em;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.il-knobs button i::after {
+  inset: 0.2em auto auto 0.2em;
+}
+.il-knobs button[aria-checked='true'] i {
+  background: var(--g3);
+}
+.il-knobs[data-clash] button[aria-checked='true'] i {
+  background: var(--dv-accent);
+}
+.il-knobs button[aria-checked='true'] i::after {
+  transform: translateX(1.4em);
+}
+/* one slot with four places, and a single handle in it */
+.il-knobs[data-single]::before {
+  content: '';
+  position: absolute;
+  inset: calc(var(--row) / 2 - 1.1em) auto calc(var(--row) / 2 - 1.1em) 0.7em;
+  width: 2.2em;
+  border-radius: 1.1em;
+  background: var(--dv-rule-2);
+}
+.il-knobs label {
+  padding-left: 4em;
+}
+.il-knobs input {
+  position: absolute;
+  opacity: 0;
+}
+.il-knobs > i {
+  top: calc(var(--row) / 2 - 1.1em);
+  left: 0.7em;
+  width: 2.2em;
+  height: 2.2em;
+  border: 0.3em solid var(--g3);
+  transform: translateY(calc(var(--stop) * var(--row)));
+  pointer-events: none;
+}
+.il-knobs label:focus-within {
+  outline: 2px solid var(--dv-ink);
+  outline-offset: -6px;
+  border-radius: 6px;
+}
+/* A small window still shows both pages next to each other. */
+@supports (width: 1cqh) {
+  @container (min-width: 500px) and (max-width: 860px) {
+    .il > section {
+      gap: 12px;
+      padding: 14px 14px 0;
+    }
+    .il-screen {
+      padding: 12px 12px 0;
+    }
+    .il-screen h3 {
+      font-size: 1.35em;
+    }
+    .il-body {
+      margin-top: 0.7em;
+    }
+    .il-body li {
+      gap: 0.5em;
+      font-size: 1em;
+    }
+    .il-layer {
+      font-size: 1.1em;
+    }
+    .il-knobs {
+      --row: 4em;
+      width: 8.8em;
+    }
+  }
+}
+@media (max-width: 620px) {
+  .il > section {
+    gap: 14px;
+    padding: 14px 14px 0;
+  }
+  .il-screen {
+    padding: 14px 14px 0;
+  }
+  .il-knobs {
+    --row: 3.7em;
+    width: 8.6em;
+    margin-bottom: 2em;
+  }
+}
+
+/* ───────── Natural Mapping: a lit room and a plate with four switches */
+.nm-ring {
+  position: absolute;
+  aspect-ratio: 1;
+  border: 5px solid var(--dv-accent);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.nm-plate {
+  position: absolute;
+  border-radius: 14px;
+  background: #e4e2db;
+  box-shadow: 0 10px 34px rgb(0 0 0 / 0.42);
+  transform: translate(-50%, -50%);
+}
+.nm-plate button {
+  position: absolute;
+  width: 17%;
+  height: 37%;
+  border-radius: 7px;
+  background: linear-gradient(#fdfcf9 50%, #cbc8be 50%);
+  transform: translate(-50%, -50%);
+  transition:
+    left 480ms cubic-bezier(0.3, 0.9, 0.3, 1),
+    top 480ms cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+/* Pressed at the top, and in the colour of the light it makes. */
+.nm-plate button[aria-checked='true'] {
+  background: linear-gradient(#e0a23a 50%, #ffcf73 50%);
+}
+.dv-specimen .nm-plate button:focus-visible {
+  outline: 3px solid #0d0e10;
+}
+
+/* ───────── Dark Cockpit: a panel of instruments, all lit or only the one in trouble */
+.ck {
+  --ck-plate: #aeb3b3;
+  --ck-key: #2a2e31;
+  --ck-mark: #687076;
+  height: 100%;
+  display: grid;
+  grid-template-rows: 1.75fr 1fr 1fr 1.2fr;
+  gap: 12px;
+  padding: 16px 18px 48px;
+  background: var(--ck-plate);
+}
+[data-theme='dark'] .ck {
+  --ck-plate: #2b3034;
+  --ck-key: #101316;
+  --ck-mark: #4c545a;
+}
+.ck button {
+  --lamp: var(--ck-mark);
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.ck button[data-focus] {
+  outline: 3px solid var(--dv-ink);
+  outline-offset: 3px;
+}
+.ck button[data-lamp='green'] {
+  --lamp: #5fe07a;
+}
+.ck button[data-lamp='blue'] {
+  --lamp: #6db8ff;
+}
+.ck button[data-lamp='white'] {
+  --lamp: #f5f5ee;
+}
+.ck button[data-lamp='amber'] {
+  --lamp: #ffb52e;
+}
+.ck button[data-lamp='fault'] {
+  --lamp: #ff5a1f;
+}
+.ck svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ck button[data-kind='key'] {
+  background: var(--ck-key);
+}
+.ck button[data-kind='key'] svg {
+  inset: 18% 0;
+  height: 64%;
+}
+.ck button[data-kind='key']:not([data-lamp='off']) {
+  background: var(--lamp);
+  --lamp-ink: #0d0e10;
+}
+.ck-sign {
+  stroke: var(--lamp-ink, var(--lamp));
+  stroke-width: 1.9;
+}
+.ck-face {
+  fill: var(--ck-key);
+}
+.ck-scale {
+  stroke: var(--ck-mark);
+  stroke-width: 3;
+}
+.ck-range {
+  stroke: var(--lamp);
+  stroke-width: 8;
+  stroke-linecap: butt;
+}
+.ck-needle {
+  stroke: #e9e9e3;
+  stroke-width: 3.4;
+}
+.ck-pin {
+  fill: #e9e9e3;
+}
+.ck-lamp {
+  fill: var(--ck-key);
+}
+.ck button:not([data-lamp='off']) .ck-lamp {
+  fill: var(--lamp);
+}
+.ck-arm {
+  stroke: #d5d8d8;
+  stroke-width: 10;
+}
+@media (max-width: 860px), (max-height: 500px) {
+  .ck {
+    gap: 8px;
+    padding: 10px 10px 44px;
+  }
+}
+
+/* ───────── Small Multiples */
+.sm-line {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .is-guide,
+  .il-knobs i,
+  .il-knobs button i::after,
+  .nm-plate button {
+    transition: none;
+  }
+}

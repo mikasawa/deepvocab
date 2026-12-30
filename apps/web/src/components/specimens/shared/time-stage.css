@@ -1,0 +1,16 @@
+/* Labs about time and space: one big drawing. */
+.dv-time {
+  container-type: inline-size;
+}
+.dv-time .dv-specimen-stage canvas {
+  height: 100%;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+@media (max-width: 860px), (max-height: 500px) {
+  .plate.is-lab .dv-time.dv-time .dv-specimen-stage {
+    height: var(--phone-h, 400px) !important;
+    aspect-ratio: auto;
+  }
+}

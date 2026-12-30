@@ -1,0 +1,106 @@
+/* A train ticket on a dark screen, drawn twice. Only the colours of the words differ, and each
+   side takes them from its own formula. Dark in both themes: that is where the old one fails. */
+.trip {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 1.6em 2.4em 1em;
+  background: var(--page);
+  color: var(--body);
+  font-size: 14px;
+  font-weight: 450;
+  line-height: 1.5;
+}
+@supports (width: 1cqh) {
+  .trip {
+    font-size: clamp(13px, min(2.5cqh, 1.4cqw), 22px);
+  }
+}
+.trip-ends {
+  display: flex;
+  justify-content: space-between;
+  color: var(--head);
+  font-size: 8.4em;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.055em;
+  font-variant-numeric: normal;
+}
+.trip ol {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 1.1em;
+  border-top: 2px solid var(--label);
+}
+.trip ol b,
+.trip ol span {
+  display: block;
+}
+.trip ol b {
+  color: var(--head);
+  font-size: 1.5em;
+  font-weight: 500;
+}
+.trip ol span,
+.trip dt {
+  color: var(--label);
+}
+.trip li {
+  text-align: center;
+}
+.trip li:first-child {
+  text-align: left;
+}
+.trip li:last-child {
+  text-align: right;
+}
+.trip dl {
+  display: flex;
+  justify-content: space-between;
+}
+.trip dd {
+  margin: 0;
+  color: var(--head);
+  font-size: 2.4em;
+  line-height: 1.2;
+}
+.trip p {
+  font-size: 1.65em;
+  line-height: 1.4;
+}
+.trip-button {
+  align-self: center;
+  min-width: 16em;
+  padding: 0.7em 2em;
+  border-radius: 0.5em;
+  background: var(--button);
+  color: var(--on-button);
+  font-size: 1.1em;
+  font-weight: 600;
+  text-align: center;
+}
+@media (max-width: 1240px), (max-height: 820px) {
+  .trip {
+    padding: 14px 16px 46px;
+  }
+  .trip-ends {
+    font-size: 58px;
+  }
+  .trip li:nth-child(even),
+  .trip li span,
+  .trip dl {
+    display: none;
+  }
+  .trip p {
+    font-size: 1em;
+  }
+  @supports (width: 1cqh) {
+    .trip-ends {
+      font-size: max(58px, 21cqh);
+    }
+    .trip p {
+      font-size: max(13px, 4.5cqh);
+    }
+  }
+}

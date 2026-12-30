@@ -1,0 +1,19 @@
+{
+  "name": "@deepvocab/web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Interactive 3D & real-math craft vocabulary atlas web application.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vp dev",
+    "build": "vp build",
+    "preview": "vp preview"
+  },
+  "dependencies": {
+    "@deepvocab/core": "workspace:*",
+    "lucide-react": "^1.92.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}

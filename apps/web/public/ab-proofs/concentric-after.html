@@ -1,0 +1,766 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Workspace Overview · Northwind Orbit</title>
+<style>
+  /* ------------------------------------------------------------------
+     Geometry: concentric radii.  inner = max(0, outer − padding)
+     shell     R 32 · pad 12  → panel 20
+     panel     R 20 · pad 14  → badge/chip 6   (metric cards)
+     panel     R 20 · pad 8   → input/segment 12 (action bar)
+     segment   R 12 · pad 3   → thumb/pill 9
+     input     R 12 · pad 6   → kbd 6
+     banner    R 20 · inset 8 → overlay pill 12 (24px tall = full pill)
+     shell     R 32 · inset 12→ header buttons 20 (40px tall = full pill)
+     ------------------------------------------------------------------
+     Tone: 3-step tonal layering (CIE L*)
+     canvas 94.0 → shell 98.8 (+4.8) → inset 96.1 (−2.7) ; hairlines only
+     ------------------------------------------------------------------ */
+  :root {
+    --r-shell: 32px;
+    --p-shell: 12px;
+    --r-panel: max(0px, calc(var(--r-shell) - var(--p-shell)));       /* 20 */
+    --p-metric: 14px;
+    --r-metric-inner: max(0px, calc(var(--r-panel) - var(--p-metric))); /* 6 */
+    --p-bar: 8px;
+    --r-control: max(0px, calc(var(--r-panel) - var(--p-bar)));        /* 12 */
+    --p-seg: 3px;
+    --r-seg-thumb: max(0px, calc(var(--r-control) - var(--p-seg)));    /* 9 */
+    --p-input: 6px;
+    --r-kbd: max(0px, calc(var(--r-control) - var(--p-input)));        /* 6 */
+    --p-banner: 8px;
+    --r-overlay: max(0px, calc(var(--r-panel) - var(--p-banner)));     /* 12 */
+    --r-header-btn: max(0px, calc(var(--r-shell) - var(--p-shell)));   /* 20 */
+
+    --canvas: #eceef1;
+    --shell: #fbfbfc;
+    --inset: #f3f4f6;
+    --raised: #ffffff;
+
+    --hairline: rgba(15, 23, 42, 0.075);
+    --hairline-strong: rgba(15, 23, 42, 0.12);
+    --highlight: rgba(255, 255, 255, 0.9);
+
+    --ink: #0f172a;
+    --ink-2: #475569;
+    --ink-3: #8a94a6;
+
+    --accent: #3b5bdb;
+    --accent-ink: #ffffff;
+    --accent-soft: rgba(59, 91, 219, 0.09);
+    --good: #157f3c;
+    --good-soft: rgba(22, 163, 74, 0.10);
+    --bad: #b42318;
+    --bad-soft: rgba(220, 38, 38, 0.09);
+
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
+
+    --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--canvas);
+    color: var(--ink);
+    font: 14px/1.45 var(--sans);
+    -webkit-font-smoothing: antialiased;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+  }
+  button, input { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* ---------- Shell (container) ---------- */
+  .shell {
+    width: min(1040px, 100%);
+    background: var(--shell);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-shell);
+    padding: var(--p-shell);
+    display: grid;
+    gap: var(--p-shell);
+    box-shadow: inset 0 1px 0 var(--highlight), 0 1px 2px rgba(15, 23, 42, 0.03);
+  }
+
+  /* ---------- Header ---------- */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 40px;
+  }
+  .ident { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .avatar {
+    width: 40px; height: 40px;
+    border-radius: var(--r-header-btn);
+    background: var(--inset);
+    border: 1px solid var(--hairline);
+    display: grid; place-items: center;
+    flex: none;
+  }
+  .ident-text { display: grid; gap: 1px; min-width: 0; }
+  .title-row { display: flex; align-items: center; gap: 8px; }
+  h1 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 620;
+    letter-spacing: -0.011em;
+    white-space: nowrap;
+  }
+  .plan {
+    font: 600 11px/1 var(--sans);
+    letter-spacing: 0.02em;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border: 1px solid rgba(59, 91, 219, 0.16);
+    border-radius: 999px;
+    padding: 4px 8px;
+  }
+  .meta { font: 12px/1.3 var(--mono); color: var(--ink-3); white-space: nowrap; }
+
+  .actions { display: flex; gap: 8px; flex: none; }
+  .btn {
+    height: 40px;
+    padding: 0 16px;
+    border-radius: var(--r-header-btn);
+    border: 1px solid var(--hairline-strong);
+    background: var(--raised);
+    font-weight: 560;
+    font-size: 13.5px;
+    display: inline-flex; align-items: center; gap: 8px;
+    cursor: pointer;
+    transition: background-color 160ms var(--ease), transform 120ms var(--ease), border-color 160ms var(--ease);
+  }
+  .btn:hover { background: var(--inset); }
+  .btn:active { transform: scale(0.97); }
+  .btn svg { flex: none; }
+  .btn-primary {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-color: rgba(15, 23, 42, 0.14);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+  .btn-primary:hover { background: #3451c9; }
+
+  /* ---------- Featured preview banner ---------- */
+  .banner {
+    position: relative;
+    border-radius: var(--r-panel);
+    background: var(--inset);
+    border: 1px solid var(--hairline);
+    overflow: hidden;
+    height: 236px;
+  }
+  .banner svg.scene { display: block; width: 100%; height: 100%; }
+  .overlay-pill {
+    position: absolute;
+    top: var(--p-banner); left: var(--p-banner);
+    height: 24px;
+    border-radius: var(--r-overlay);
+    padding: 0 10px 0 8px;
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(255, 255, 255, 0.82);
+    -webkit-backdrop-filter: blur(8px) saturate(1.4);
+    backdrop-filter: blur(8px) saturate(1.4);
+    border: 1px solid var(--hairline);
+    font: 500 11.5px/1 var(--mono);
+    color: var(--ink-2);
+  }
+  .overlay-pill.right { left: auto; right: var(--p-banner); }
+  .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: #16a34a;
+    box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.16);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .dot.live { animation: pulse 2.4s ease-in-out infinite; }
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.16); }
+      50% { box-shadow: 0 0 0 5px rgba(22, 163, 74, 0.06); }
+    }
+    .flow { animation: flow 1.6s linear infinite; }
+    @keyframes flow { to { stroke-dashoffset: -16; } }
+  }
+
+  /* ---------- Metrics ---------- */
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--p-shell);
+  }
+  .metric {
+    background: var(--inset);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-panel);
+    padding: var(--p-metric);
+    display: grid;
+    gap: 14px;
+    transition: opacity 200ms var(--ease), filter 200ms var(--ease);
+  }
+  .metric.dim { opacity: 0.38; filter: saturate(0.4); }
+  .metric-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .metric-label { display: flex; align-items: center; gap: 10px; color: var(--ink-2); font-size: 13px; font-weight: 520; }
+  .badge {
+    width: 28px; height: 28px;
+    border-radius: var(--r-metric-inner);
+    background: var(--raised);
+    border: 1px solid var(--hairline);
+    display: grid; place-items: center;
+    color: var(--accent);
+    flex: none;
+  }
+  .chip {
+    height: 22px;
+    border-radius: var(--r-metric-inner);
+    padding: 0 7px;
+    display: inline-flex; align-items: center; gap: 3px;
+    font: 600 11.5px/1 var(--mono);
+    font-variant-numeric: tabular-nums;
+    border: 1px solid transparent;
+    transition: background-color 200ms var(--ease), color 200ms var(--ease);
+  }
+  .chip.good { color: var(--good); background: var(--good-soft); border-color: rgba(22, 163, 74, 0.14); }
+  .chip.bad  { color: var(--bad);  background: var(--bad-soft);  border-color: rgba(220, 38, 38, 0.14); }
+  .chip svg { transition: transform 200ms var(--ease); }
+  .chip.down svg { transform: rotate(180deg); }
+  .metric-value {
+    display: flex; align-items: baseline; gap: 6px;
+  }
+  .num {
+    font-size: 30px;
+    font-weight: 640;
+    letter-spacing: -0.025em;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .unit { font: 500 13px/1 var(--mono); color: var(--ink-3); }
+  .metric-sub { font: 12px/1.2 var(--mono); color: var(--ink-3); margin-left: auto; }
+
+  /* ---------- Action bar ---------- */
+  .bar {
+    background: var(--inset);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-panel);
+    padding: var(--p-bar);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .search {
+    position: relative;
+    width: 300px;
+    height: 36px;
+    border-radius: var(--r-control);
+    background: var(--raised);
+    border: 1px solid var(--hairline-strong);
+    display: flex; align-items: center;
+    transition: border-color 160ms var(--ease), box-shadow 160ms var(--ease);
+  }
+  .search:focus-within {
+    border-color: rgba(59, 91, 219, 0.5);
+    box-shadow: 0 0 0 3px rgba(59, 91, 219, 0.12);
+  }
+  .search svg { position: absolute; left: 11px; color: var(--ink-3); pointer-events: none; }
+  .search input {
+    flex: 1; min-width: 0; height: 100%;
+    border: 0; outline: 0; background: transparent;
+    padding: 0 40px 0 34px;
+    font-size: 13.5px;
+  }
+  .search input::placeholder { color: var(--ink-3); }
+  .kbd {
+    position: absolute;
+    right: var(--p-input);
+    height: 22px; min-width: 22px;
+    border-radius: var(--r-kbd);
+    display: grid; place-items: center;
+    font: 500 11px/1 var(--mono);
+    color: var(--ink-3);
+    background: var(--inset);
+    border: 1px solid var(--hairline);
+  }
+
+  .seg {
+    position: relative;
+    display: inline-flex;
+    height: 36px;
+    padding: var(--p-seg);
+    border-radius: var(--r-control);
+    background: var(--inset);
+    border: 1px solid var(--hairline-strong);
+    isolation: isolate;
+  }
+  .seg-thumb {
+    position: absolute;
+    top: var(--p-seg); bottom: var(--p-seg); left: 0;
+    border-radius: var(--r-seg-thumb);
+    background: var(--raised);
+    border: 1px solid var(--hairline);
+    box-shadow: 0 1px 1.5px rgba(15, 23, 42, 0.06);
+    z-index: -1;
+    transition: transform 260ms var(--ease), width 260ms var(--ease);
+  }
+  .seg button {
+    border: 0; background: transparent;
+    height: 100%;
+    padding: 0 12px;
+    border-radius: var(--r-seg-thumb);
+    font: 560 12.5px/1 var(--mono);
+    color: var(--ink-3);
+    cursor: pointer;
+    transition: color 160ms var(--ease);
+  }
+  .seg button:hover { color: var(--ink-2); }
+  .seg button[aria-checked="true"] { color: var(--ink); }
+  .seg button:focus-visible { outline-offset: -2px; }
+
+  .status {
+    margin-left: auto;
+    display: flex; align-items: center; gap: 8px;
+    padding-right: 8px;
+    font: 12px/1.2 var(--mono);
+    color: var(--ink-3);
+    white-space: nowrap;
+  }
+  .status strong { color: var(--ink-2); font-weight: 560; }
+
+  @media (max-width: 880px) {
+    .metrics { grid-template-columns: 1fr; }
+    .bar { flex-wrap: wrap; }
+    .search { width: 100%; }
+    .status { margin-left: 0; }
+    .meta { display: none; }
+  }
+</style>
+</head>
+<body>
+  <main class="shell" aria-labelledby="ws-title">
+    <!-- Header -->
+    <header class="header">
+      <div class="ident">
+        <div class="avatar" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+            <circle cx="9" cy="9" r="6.5" stroke="#3b5bdb" stroke-width="1.5"/>
+            <circle cx="9" cy="9" r="2.25" fill="#3b5bdb"/>
+            <path d="M9 2.5v2M9 13.5v2M2.5 9h2M13.5 9h2" stroke="#3b5bdb" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="ident-text">
+          <div class="title-row">
+            <h1 id="ws-title">Northwind Orbit</h1>
+            <span class="plan">Pro plan</span>
+          </div>
+          <div class="meta">ws_7f3a · production · us-east-1</div>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn" type="button">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M2.5 4.5h7M12.5 4.5h1M2.5 11.5h1M6.5 11.5h7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            <circle cx="11" cy="4.5" r="1.5" stroke="currentColor" stroke-width="1.5"/>
+            <circle cx="5" cy="11.5" r="1.5" stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+          Settings
+        </button>
+        <button class="btn btn-primary" type="button" id="deploy">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M8 13V3.5M4 7.5 8 3.5l4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>Deploy</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Featured preview banner -->
+    <section class="banner" aria-label="Architecture and traffic preview">
+      <svg class="scene" viewBox="0 0 1016 236" preserveAspectRatio="xMidYMid slice" role="img" aria-labelledby="scene-title">
+        <title id="scene-title">Request flow from edge through gateway to three agent pools and a vector store, beside a requests-per-minute chart</title>
+        <defs>
+          <pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse">
+            <circle cx="1" cy="1" r="0.9" fill="rgba(15,23,42,0.09)"/>
+          </pattern>
+          <linearGradient id="area" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#3b5bdb" stop-opacity="0.18"/>
+            <stop offset="1" stop-color="#3b5bdb" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <rect width="1016" height="236" fill="url(#grid)"/>
+
+        <!-- Architecture (left) -->
+        <g fill="none" stroke="rgba(59,91,219,0.45)" stroke-width="1.25">
+          <path class="flow" d="M126 118 H178" stroke-dasharray="4 4"/>
+          <path class="flow" d="M290 118 C322 118 322 66 354 66" stroke-dasharray="4 4"/>
+          <path class="flow" d="M290 118 H354" stroke-dasharray="4 4"/>
+          <path class="flow" d="M290 118 C322 118 322 170 354 170" stroke-dasharray="4 4"/>
+          <path class="flow" d="M466 66 C498 66 498 118 530 118" stroke-dasharray="4 4"/>
+          <path class="flow" d="M466 118 H530" stroke-dasharray="4 4"/>
+          <path class="flow" d="M466 170 C498 170 498 118 530 118" stroke-dasharray="4 4"/>
+        </g>
+        <g font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace" font-size="11">
+          <!-- nodes: r 8 on 32-tall boxes -->
+          <g>
+            <rect x="34" y="100" width="92" height="36" rx="10" fill="#fff" stroke="rgba(15,23,42,0.12)"/>
+            <circle cx="50" cy="118" r="3" fill="#8a94a6"/>
+            <text x="60" y="122" fill="#475569">edge</text>
+          </g>
+          <g>
+            <rect x="178" y="100" width="112" height="36" rx="10" fill="#fff" stroke="rgba(15,23,42,0.12)"/>
+            <circle cx="194" cy="118" r="3" fill="#3b5bdb"/>
+            <text x="204" y="122" fill="#0f172a">gateway</text>
+          </g>
+          <g>
+            <rect x="354" y="48" width="112" height="36" rx="10" fill="#fff" stroke="rgba(15,23,42,0.12)"/>
+            <circle cx="370" cy="66" r="3" fill="#16a34a"/>
+            <text x="380" y="70" fill="#0f172a">agents·a</text>
+          </g>
+          <g>
+            <rect x="354" y="100" width="112" height="36" rx="10" fill="#fff" stroke="rgba(15,23,42,0.12)"/>
+            <circle cx="370" cy="118" r="3" fill="#16a34a"/>
+            <text x="380" y="122" fill="#0f172a">agents·b</text>
+          </g>
+          <g>
+            <rect x="354" y="152" width="112" height="36" rx="10" fill="#fff" stroke="rgba(15,23,42,0.12)"/>
+            <circle cx="370" cy="170" r="3" fill="#16a34a"/>
+            <text x="380" y="174" fill="#0f172a">agents·c</text>
+          </g>
+          <g>
+            <rect x="530" y="100" width="100" height="36" rx="10" fill="#fff" stroke="rgba(15,23,42,0.12)"/>
+            <rect x="544" y="112" width="8" height="12" rx="2" fill="none" stroke="#3b5bdb" stroke-width="1.25"/>
+            <text x="560" y="122" fill="#475569">vectors</text>
+          </g>
+        </g>
+
+        <!-- Divider -->
+        <line x1="664" y1="24" x2="664" y2="212" stroke="rgba(15,23,42,0.08)"/>
+
+        <!-- Chart (right) -->
+        <g font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#8a94a6">
+          <text x="688" y="44">requests / min</text>
+          <text id="chart-range" x="992" y="44" text-anchor="end">last 24h</text>
+        </g>
+        <g stroke="rgba(15,23,42,0.07)">
+          <line x1="688" y1="76" x2="992" y2="76"/>
+          <line x1="688" y1="124" x2="992" y2="124"/>
+          <line x1="688" y1="172" x2="992" y2="172"/>
+        </g>
+        <path id="chart-area" fill="url(#area)" d=""/>
+        <path id="chart-line" fill="none" stroke="#3b5bdb" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" d=""/>
+        <circle id="chart-dot" r="3.5" fill="#fff" stroke="#3b5bdb" stroke-width="1.75" cx="992" cy="100"/>
+      </svg>
+
+      <div class="overlay-pill" role="status">
+        <span class="dot live" aria-hidden="true"></span>
+        <span>Live · build 4be211a healthy</span>
+      </div>
+      <div class="overlay-pill right" aria-hidden="true">
+        <span>preview</span>
+      </div>
+    </section>
+
+    <!-- Metrics -->
+    <section class="metrics" aria-label="Key metrics">
+      <article class="metric" data-key="agents" data-name="active agents">
+        <div class="metric-top">
+          <div class="metric-label">
+            <span class="badge" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+                <rect x="3" y="5" width="10" height="8" rx="2.5" stroke="currentColor" stroke-width="1.4"/>
+                <path d="M8 2.5V5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                <circle cx="6.2" cy="9" r="0.9" fill="currentColor"/><circle cx="9.8" cy="9" r="0.9" fill="currentColor"/>
+              </svg>
+            </span>
+            Active Agents
+          </div>
+          <span class="chip good" data-chip>
+            <svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 2 8.5 7h-7z" fill="currentColor"/></svg>
+            <span data-delta>+3</span>
+          </span>
+        </div>
+        <div class="metric-value">
+          <span class="num" data-num>18</span>
+          <span class="metric-sub" data-sub>of 24 slots</span>
+        </div>
+      </article>
+
+      <article class="metric" data-key="rpm" data-name="requests per min throughput">
+        <div class="metric-top">
+          <div class="metric-label">
+            <span class="badge" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+                <path d="M2 9h2.5l1.5-4 3 7 1.5-3H14" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            Requests/min
+          </div>
+          <span class="chip good" data-chip>
+            <svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 2 8.5 7h-7z" fill="currentColor"/></svg>
+            <span data-delta>+12.4%</span>
+          </span>
+        </div>
+        <div class="metric-value">
+          <span class="num" data-num>1,420</span>
+          <span class="metric-sub" data-sub>peak 2,031</span>
+        </div>
+      </article>
+
+      <article class="metric" data-key="p99" data-name="p99 latency">
+        <div class="metric-top">
+          <div class="metric-label">
+            <span class="badge" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+                <circle cx="8" cy="8.5" r="5" stroke="currentColor" stroke-width="1.4"/>
+                <path d="M8 8.5V6M6.5 2h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+              </svg>
+            </span>
+            P99 Latency
+          </div>
+          <span class="chip good down" data-chip>
+            <svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 2 8.5 7h-7z" fill="currentColor"/></svg>
+            <span data-delta>−8.1%</span>
+          </span>
+        </div>
+        <div class="metric-value">
+          <span class="num" data-num>42</span><span class="unit">ms</span>
+          <span class="metric-sub" data-sub>p50 11ms</span>
+        </div>
+      </article>
+    </section>
+
+    <!-- Action bar -->
+    <section class="bar" aria-label="Filters">
+      <label class="search">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.5"/>
+          <path d="m10.5 10.5 3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        <input id="filter" type="search" placeholder="Filter metrics…" aria-label="Filter metrics" autocomplete="off" />
+        <kbd class="kbd" aria-hidden="true">/</kbd>
+      </label>
+
+      <div class="seg" role="radiogroup" aria-label="Timeframe" id="seg">
+        <span class="seg-thumb" aria-hidden="true"></span>
+        <button type="button" role="radio" aria-checked="true" data-tf="24h" tabindex="0">24h</button>
+        <button type="button" role="radio" aria-checked="false" data-tf="7d" tabindex="-1">7d</button>
+        <button type="button" role="radio" aria-checked="false" data-tf="30d" tabindex="-1">30d</button>
+      </div>
+
+      <p class="status" id="status-note">
+        <span class="dot" aria-hidden="true"></span>
+        <span><strong>All systems nominal</strong> · synced 12s ago</span>
+      </p>
+    </section>
+  </main>
+
+<script>
+(() => {
+  "use strict";
+
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const DATA = {
+    "24h": {
+      label: "last 24h", seed: 7, base: 1420,
+      agents: { v: 18, d: "+3", good: true, up: true, sub: "of 24 slots" },
+      rpm:    { v: 1420, d: "+12.4%", good: true, up: true, sub: "peak 2,031" },
+      p99:    { v: 42, d: "−8.1%", good: true, up: false, sub: "p50 11ms" },
+    },
+    "7d": {
+      label: "last 7 days", seed: 19, base: 1286,
+      agents: { v: 16, d: "+2", good: true, up: true, sub: "avg of 24 slots" },
+      rpm:    { v: 1286, d: "+6.9%", good: true, up: true, sub: "peak 2,410" },
+      p99:    { v: 47, d: "−3.2%", good: true, up: false, sub: "p50 12ms" },
+    },
+    "30d": {
+      label: "last 30 days", seed: 41, base: 1104,
+      agents: { v: 14, d: "+5", good: true, up: true, sub: "avg of 24 slots" },
+      rpm:    { v: 1104, d: "+21.7%", good: true, up: true, sub: "peak 2,688" },
+      p99:    { v: 51, d: "+4.0%", good: false, up: true, sub: "p50 13ms" },
+    },
+  };
+
+  /* ---------- Chart ---------- */
+  const N = 28;
+  const X0 = 688, X1 = 992, Y0 = 64, Y1 = 196;
+
+  function rng(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6d2b79f5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function series(tf) {
+    const r = rng(DATA[tf].seed);
+    const out = [];
+    let v = 0.45;
+    for (let i = 0; i < N; i++) {
+      v += (r() - 0.46) * 0.22;
+      v = Math.min(0.92, Math.max(0.12, v));
+      out.push(v);
+    }
+    return out;
+  }
+
+  function toPts(vals) {
+    return vals.map((v, i) => [X0 + (i / (N - 1)) * (X1 - X0), Y1 - v * (Y1 - Y0)]);
+  }
+
+  function smoothPath(pts) {
+    let d = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      const c1x = p1[0] + (p2[0] - p0[0]) / 6, c1y = p1[1] + (p2[1] - p0[1]) / 6;
+      const c2x = p2[0] - (p3[0] - p1[0]) / 6, c2y = p2[1] - (p3[1] - p1[1]) / 6;
+      d += ` C${c1x.toFixed(1)} ${c1y.toFixed(1)} ${c2x.toFixed(1)} ${c2y.toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+    }
+    return d;
+  }
+
+  const lineEl = document.getElementById("chart-line");
+  const areaEl = document.getElementById("chart-area");
+  const dotEl = document.getElementById("chart-dot");
+  const rangeEl = document.getElementById("chart-range");
+  let current = series("24h");
+  let chartRaf = 0;
+
+  function drawChart(vals) {
+    const pts = toPts(vals);
+    const line = smoothPath(pts);
+    lineEl.setAttribute("d", line);
+    areaEl.setAttribute("d", `${line} L${X1} ${Y1 + 16} L${X0} ${Y1 + 16} Z`);
+    const last = pts[pts.length - 1];
+    dotEl.setAttribute("cx", last[0]);
+    dotEl.setAttribute("cy", last[1]);
+  }
+
+  function animateChart(target) {
+    cancelAnimationFrame(chartRaf);
+    if (reduceMotion) { current = target; drawChart(current); return; }
+    const from = current.slice();
+    const t0 = performance.now(), dur = 420;
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / dur);
+      const e = 1 - Math.pow(1 - k, 3);
+      current = from.map((v, i) => v + (target[i] - v) * e);
+      drawChart(current);
+      if (k < 1) chartRaf = requestAnimationFrame(step);
+    };
+    chartRaf = requestAnimationFrame(step);
+  }
+
+  /* ---------- Metrics ---------- */
+  const fmt = new Intl.NumberFormat("en-US");
+  const tweens = new WeakMap();
+
+  function tweenNumber(el, to) {
+    const from = Number(el.textContent.replace(/[^\d.]/g, "")) || 0;
+    cancelAnimationFrame(tweens.get(el) || 0);
+    if (reduceMotion || from === to) { el.textContent = fmt.format(to); return; }
+    const t0 = performance.now(), dur = 380;
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / dur);
+      const e = 1 - Math.pow(1 - k, 3);
+      el.textContent = fmt.format(Math.round(from + (to - from) * e));
+      if (k < 1) tweens.set(el, requestAnimationFrame(step));
+    };
+    tweens.set(el, requestAnimationFrame(step));
+  }
+
+  function applyTimeframe(tf) {
+    const d = DATA[tf];
+    document.querySelectorAll(".metric").forEach((card) => {
+      const m = d[card.dataset.key];
+      tweenNumber(card.querySelector("[data-num]"), m.v);
+      card.querySelector("[data-delta]").textContent = m.d;
+      card.querySelector("[data-sub]").textContent = m.sub;
+      const chip = card.querySelector("[data-chip]");
+      chip.classList.toggle("good", m.good);
+      chip.classList.toggle("bad", !m.good);
+      chip.classList.toggle("down", !m.up);
+    });
+    rangeEl.textContent = d.label;
+    animateChart(series(tf));
+  }
+
+  /* ---------- Segmented control ---------- */
+  const seg = document.getElementById("seg");
+  const thumb = seg.querySelector(".seg-thumb");
+  const opts = Array.from(seg.querySelectorAll("button"));
+
+  function placeThumb(btn, instant) {
+    if (instant) thumb.style.transition = "none";
+    thumb.style.width = btn.offsetWidth + "px";
+    thumb.style.transform = `translateX(${btn.offsetLeft}px)`;
+    if (instant) { thumb.getBoundingClientRect(); thumb.style.transition = ""; }
+  }
+
+  function select(btn, focus) {
+    if (btn.getAttribute("aria-checked") === "true") return;
+    opts.forEach((b) => {
+      const on = b === btn;
+      b.setAttribute("aria-checked", String(on));
+      b.tabIndex = on ? 0 : -1;
+    });
+    if (focus) btn.focus();
+    placeThumb(btn, false);
+    applyTimeframe(btn.dataset.tf);
+  }
+
+  opts.forEach((b) => b.addEventListener("click", () => select(b, false)));
+  seg.addEventListener("keydown", (e) => {
+    const i = opts.indexOf(document.activeElement);
+    if (i < 0) return;
+    let j = null;
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") j = (i + 1) % opts.length;
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") j = (i - 1 + opts.length) % opts.length;
+    else if (e.key === "Home") j = 0;
+    else if (e.key === "End") j = opts.length - 1;
+    if (j !== null) { e.preventDefault(); select(opts[j], true); }
+  });
+
+  const active = () => opts.find((b) => b.getAttribute("aria-checked") === "true");
+  window.addEventListener("resize", () => placeThumb(active(), true));
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => placeThumb(active(), true));
+
+  /* ---------- Filter ---------- */
+  const filter = document.getElementById("filter");
+  filter.addEventListener("input", () => {
+    const q = filter.value.trim().toLowerCase();
+    document.querySelectorAll(".metric").forEach((card) => {
+      const hay = card.dataset.name + " " + card.querySelector(".metric-label").textContent.toLowerCase();
+      card.classList.toggle("dim", q.length > 0 && !hay.includes(q));
+    });
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== filter) { e.preventDefault(); filter.focus(); }
+    else if (e.key === "Escape" && document.activeElement === filter) { filter.value = ""; filter.dispatchEvent(new Event("input")); filter.blur(); }
+  });
+
+  /* ---------- Deploy (demo feedback) ---------- */
+  const deploy = document.getElementById("deploy");
+  deploy.addEventListener("click", () => {
+    const label = deploy.querySelector("span");
+    if (deploy.disabled) return;
+    deploy.disabled = true;
+    label.textContent = "Deploying…";
+    setTimeout(() => { label.textContent = "Deployed"; }, 1200);
+    setTimeout(() => { label.textContent = "Deploy"; deploy.disabled = false; }, 2600);
+  });
+
+  /* ---------- Init ---------- */
+  drawChart(current);
+  placeThumb(active(), true);
+})();
+</script>
+</body>
+</html>

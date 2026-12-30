@@ -1,0 +1,84 @@
+/* A wall tablet, cropped close. `--u` is one unit of the drawing: corners and gaps scale with it. */
+.nest {
+  --u: 14px;
+  height: 100%;
+  background: var(--dv-plate);
+  color: #16181c;
+  font-size: 14px;
+  font-weight: 650;
+}
+@supports (width: 1cqh) {
+  .nest {
+    --u: min(2.35cqh, 1.6cqw);
+    font-size: clamp(13px, 2.4cqh, 22px);
+  }
+}
+.nest-body {
+  position: absolute;
+  inset: calc(2 * var(--u)) calc(2 * var(--u)) calc(-12 * var(--u));
+  padding: var(--gap);
+  border-radius: var(--r0);
+  background: #24262c;
+}
+[data-theme='dark'] .nest-body {
+  background: #4a4d56;
+}
+.nest-screen {
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap);
+  padding: var(--gap);
+  border-radius: var(--r1);
+  background: var(--dv-accent);
+}
+.nest-tile {
+  min-width: 0;
+  padding: var(--gap);
+  border-radius: var(--r2);
+  background: #f6f4ee;
+}
+.nest-tile svg {
+  display: block;
+  width: 100%;
+  height: calc(27 * var(--u));
+  border-radius: var(--r3);
+}
+.nest-tile p {
+  margin-top: 0.9em;
+  font-size: 1.25em;
+  text-align: center;
+}
+.nest-middle {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: var(--gap);
+}
+.nest-middle svg {
+  height: 100%;
+}
+.nest-middle time {
+  display: block;
+  font-size: calc(8 * var(--u));
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.05em;
+  text-align: center;
+}
+@media (min-width: 861px) and (max-width: 1240px), (min-width: 861px) and (max-height: 820px) {
+  /* a low stage: here the names would lie under the tags */
+  .nest-tile p {
+    display: none;
+  }
+  .nest-tile svg {
+    height: 100%;
+  }
+}
+@media (max-width: 860px), (max-height: 500px) {
+  .nest-screen {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .nest-middle {
+    display: none;
+  }
+}

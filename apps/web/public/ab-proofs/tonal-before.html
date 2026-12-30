@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Billing & Usage · Northwind Workspace</title>
+<style>
+  :root {
+    /* Tonal surface ladder: canvas < rail < card < popover */
+    --canvas: #f3f4f7;
+    --rail: #eceef2;
+    --card: #ffffff;
+    --recess: #eef0f4;
+    --popover: #ffffff;
+    --line: #e2e5eb;
+    --line-strong: #d3d7df;
+    --ink: #14161c;
+    --ink-2: #4a505c;
+    --ink-3: #7a808c;
+    --accent: #4b47e5;
+    --accent-ink: #ffffff;
+    --accent-soft: #ecebfd;
+    --ok: #12805c;
+    --ok-soft: #e3f5ee;
+    --warn: #9a5b00;
+    --warn-soft: #fdf1dc;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --shadow-card: 0 1px 2px rgba(20, 22, 28, .05), 0 0 0 1px rgba(20, 22, 28, .04);
+    --shadow-pop: 0 1px 2px rgba(20, 22, 28, .06), 0 12px 32px -6px rgba(20, 22, 28, .18), 0 0 0 1px rgba(20, 22, 28, .06);
+    --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font: 13px/1.4 var(--font);
+    color: var(--ink);
+    background: var(--canvas);
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .num { font-variant-numeric: tabular-nums; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .app { display: grid; grid-template-columns: 76px 1fr; height: 100vh; min-height: 640px; }
+
+  /* ---------- Rail ---------- */
+  .rail {
+    background: var(--rail);
+    border-right: 1px solid var(--line);
+    display: flex; flex-direction: column; align-items: center;
+    padding: 14px 0; gap: 4px;
+  }
+  .logo {
+    width: 34px; height: 34px; border-radius: 10px;
+    background: var(--ink); color: #fff;
+    display: grid; place-items: center; font-weight: 700; font-size: 14px;
+    margin-bottom: 14px;
+  }
+  .rail a {
+    width: 64px; padding: 8px 0 6px; border-radius: 10px;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    color: var(--ink-3); text-decoration: none; font-size: 10.5px; font-weight: 500;
+    transition: background .15s, color .15s;
+  }
+  .rail a svg { width: 20px; height: 20px; }
+  .rail a:hover { color: var(--ink); background: rgba(20, 22, 28, .05); }
+  .rail a[aria-current="page"] { color: var(--accent); background: var(--card); box-shadow: var(--shadow-card); }
+  .rail .spacer { flex: 1; }
+  .avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: linear-gradient(135deg, #c9c7f7, #9fd6c4);
+    display: grid; place-items: center; font-size: 11px; font-weight: 600; color: var(--ink);
+  }
+
+  /* ---------- Main ---------- */
+  .main { display: grid; grid-template-rows: 64px 1fr; min-width: 0; }
+  header {
+    display: flex; align-items: center; gap: 16px;
+    padding: 0 28px;
+    border-bottom: 1px solid var(--line);
+    background: var(--canvas);
+  }
+  .title-block { flex: 1; min-width: 0; }
+  .crumb { font-size: 11.5px; color: var(--ink-3); }
+  h1 { margin: 1px 0 0; font-size: 18px; font-weight: 650; letter-spacing: -.01em; }
+
+  .segmented {
+    display: inline-flex; padding: 3px; gap: 2px;
+    background: var(--recess); border-radius: 9px;
+    box-shadow: inset 0 1px 2px rgba(20, 22, 28, .06), inset 0 0 0 1px var(--line);
+  }
+  .segmented button {
+    border: 0; background: transparent; padding: 5px 12px; border-radius: 7px;
+    font-size: 12.5px; font-weight: 550; color: var(--ink-2);
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .segmented button:hover { color: var(--ink); }
+  .segmented button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgba(20, 22, 28, .12), 0 0 0 1px rgba(20, 22, 28, .05); }
+  .save-chip { font-size: 10.5px; font-weight: 600; color: var(--ok); background: var(--ok-soft); padding: 1px 6px; border-radius: 99px; }
+
+  .btn-primary {
+    border: 0; background: var(--accent); color: var(--accent-ink);
+    padding: 8px 14px; border-radius: 9px; font-weight: 600; font-size: 13px;
+    display: inline-flex; align-items: center; gap: 6px;
+    box-shadow: 0 1px 2px rgba(40, 36, 160, .3), inset 0 1px 0 rgba(255, 255, 255, .18);
+    transition: background .15s, transform .1s;
+  }
+  .btn-primary:hover { background: #3f3bd4; }
+  .btn-primary:active { transform: translateY(1px); }
+  .btn-primary svg { width: 15px; height: 15px; }
+
+  .content {
+    position: relative;
+    padding: 22px 28px 22px;
+    display: grid; grid-template-rows: auto 1fr; gap: 18px;
+    min-height: 0;
+  }
+
+  /* ---------- Metric cards ---------- */
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card {
+    background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow-card);
+    padding: 16px 18px; min-height: 118px;
+    display: flex; flex-direction: column;
+  }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .label { font-size: 12px; font-weight: 550; color: var(--ink-3); display: flex; align-items: center; gap: 7px; }
+  .label svg { width: 15px; height: 15px; }
+  .value { font-size: 26px; font-weight: 650; letter-spacing: -.02em; margin-top: 8px; line-height: 1.1; }
+  .value small { font-size: 14px; font-weight: 500; color: var(--ink-3); letter-spacing: 0; }
+  .sub { margin-top: auto; padding-top: 8px; font-size: 12px; color: var(--ink-2); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .pill { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); }
+  .meter { height: 6px; border-radius: 99px; background: var(--recess); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; margin-top: 10px; }
+  .meter > i { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width .4s cubic-bezier(.2, .8, .2, 1); }
+  .link-btn {
+    border: 0; background: transparent; padding: 3px 6px; margin: -3px -6px;
+    border-radius: 6px; color: var(--accent); font-weight: 600; font-size: 12px;
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  .link-btn:hover { background: var(--accent-soft); }
+  .link-btn svg { width: 13px; height: 13px; }
+  .fade { transition: opacity .18s; }
+  .fade.swap { opacity: 0; }
+
+  /* ---------- Invoices panel ---------- */
+  .panel {
+    background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow-card);
+    display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+  }
+  .toolbar {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 16px; border-bottom: 1px solid var(--line);
+  }
+  .toolbar h2 { margin: 0 8px 0 0; font-size: 14px; font-weight: 650; }
+  .toolbar h2 span { color: var(--ink-3); font-weight: 500; margin-left: 6px; }
+  .search {
+    position: relative; width: 260px;
+  }
+  .search svg { position: absolute; left: 10px; top: 50%; translate: 0 -50%; width: 15px; height: 15px; color: var(--ink-3); pointer-events: none; }
+  .search input {
+    width: 100%; height: 32px; border: 0; border-radius: 8px;
+    padding: 0 10px 0 32px; font: inherit; color: var(--ink);
+    background: var(--recess);
+    box-shadow: inset 0 1px 2px rgba(20, 22, 28, .07), inset 0 0 0 1px var(--line);
+    transition: box-shadow .15s, background .15s;
+  }
+  .search input::placeholder { color: var(--ink-3); }
+  .search input:focus { outline: none; background: var(--card); box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 3px var(--accent-soft); }
+  .segmented .count { font-size: 10.5px; color: var(--ink-3); font-weight: 600; }
+
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  thead th {
+    text-align: left; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em;
+    color: var(--ink-3); padding: 10px 16px; background: #fafbfc; border-bottom: 1px solid var(--line);
+  }
+  tbody td { padding: 0 16px; height: 52px; border-bottom: 1px solid var(--line); color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr:hover td { background: #fafbfd; }
+  td.id { font-family: var(--mono); font-size: 12px; color: var(--ink); }
+  td.amt, th.amt { text-align: right; }
+  td.amt { color: var(--ink); font-weight: 600; }
+  .status { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 600; padding: 2px 9px 2px 7px; border-radius: 99px; }
+  .status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .status.paid { color: var(--ok); background: var(--ok-soft); }
+  .status.upcoming { color: var(--warn); background: var(--warn-soft); }
+  .row-act { border: 0; background: transparent; padding: 4px 8px; border-radius: 6px; color: var(--ink-3); font-size: 12px; font-weight: 550; }
+  .row-act:hover { background: var(--recess); color: var(--ink); }
+  td.act { text-align: right; overflow: visible; padding-right: 10px; }
+  .empty td { height: 120px; text-align: center; color: var(--ink-3); }
+  .table-wrap { flex: 1; min-height: 0; overflow: auto; }
+  .panel-foot { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; border-top: 1px solid var(--line); background: #fafbfc; font-size: 12px; color: var(--ink-3); }
+  .panel-foot b { color: var(--ink-2); font-weight: 600; }
+
+  /* ---------- Popover ---------- */
+  .popover {
+    position: absolute; z-index: 10;
+    width: 288px;
+    background: var(--popover); border-radius: 12px; box-shadow: var(--shadow-pop);
+    padding: 14px 16px 14px;
+    transform-origin: 85% 0;
+    transition: opacity .16s ease, transform .16s ease;
+  }
+  .popover[hidden] { display: block; opacity: 0; transform: translateY(-4px) scale(.98); pointer-events: none; visibility: hidden; transition: opacity .12s, transform .12s, visibility 0s .12s; }
+  .popover::before {
+    content: ""; position: absolute; top: -6px; right: var(--arrow-right, 40px);
+    width: 12px; height: 12px; background: var(--popover);
+    transform: rotate(45deg);
+    box-shadow: -1px -1px 0 0 rgba(20, 22, 28, .06);
+    border-top-left-radius: 2px;
+  }
+  .pop-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2px; }
+  .pop-head h3 { margin: 0; font-size: 13.5px; font-weight: 650; }
+  .pop-meta { font-size: 11.5px; color: var(--ink-3); margin-bottom: 10px; }
+  .icon-btn { border: 0; background: transparent; width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; color: var(--ink-3); margin-right: -6px; }
+  .icon-btn:hover { background: var(--recess); color: var(--ink); }
+  .icon-btn svg { width: 15px; height: 15px; }
+  .lines { list-style: none; margin: 0; padding: 0; }
+  .lines li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; font-size: 12.5px; color: var(--ink-2); }
+  .lines li span:last-child { color: var(--ink); font-weight: 500; }
+  .lines li em { font-style: normal; color: var(--ink-3); font-size: 11.5px; display: block; }
+  .sum { border-top: 1px dashed var(--line-strong); margin-top: 6px; padding-top: 6px; }
+  .sum li.credit span:last-child { color: var(--ok); }
+  .total {
+    display: flex; justify-content: space-between; align-items: baseline;
+    margin-top: 8px; padding: 10px 12px; border-radius: 8px; background: var(--recess);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .total span:first-child { font-size: 12px; font-weight: 600; color: var(--ink-2); }
+  .total span:last-child { font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="rail" aria-label="Workspace">
+    <div class="logo" aria-hidden="true">N</div>
+    <a href="#" title="Overview">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      Overview</a>
+    <a href="#" title="Projects">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      Projects</a>
+    <a href="#" title="Team">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></svg>
+      Team</a>
+    <a href="#" aria-current="page" title="Billing & Usage">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/></svg>
+      Billing</a>
+    <a href="#" title="Settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      Settings</a>
+    <div class="spacer"></div>
+    <div class="avatar" title="Signed in as Ada Moreno">AM</div>
+  </nav>
+
+  <div class="main">
+    <header>
+      <div class="title-block">
+        <div class="crumb">Northwind Labs · Workspace</div>
+        <h1>Billing &amp; Usage</h1>
+      </div>
+      <div class="segmented" role="group" aria-label="Billing cycle">
+        <button type="button" data-cycle="monthly" aria-pressed="true">Monthly</button>
+        <button type="button" data-cycle="annual" aria-pressed="false">Annual <span class="save-chip">−17%</span></button>
+      </div>
+      <button type="button" class="btn-primary" id="upgrade">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+        <span id="upgrade-label">Upgrade Plan</span>
+      </button>
+    </header>
+
+    <section class="content">
+      <div class="cards">
+        <article class="card">
+          <div class="card-head">
+            <span class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z"/></svg>Current Plan</span>
+            <span class="pill fade" id="plan-pill">Monthly</span>
+          </div>
+          <div class="value">Pro</div>
+          <div class="sub fade" id="plan-sub"><span id="plan-price">$149 / month · 5 seats</span></div>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <span class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v2M15 2v2M9 20v2M15 20v2M2 9h2M2 15h2M20 9h2M20 15h2"/></svg>Compute Hours</span>
+            <span class="num" style="font-size:12px;color:var(--ink-3)" id="compute-pct">71%</span>
+          </div>
+          <div class="value num fade" id="compute-val">142 <small>/ 200 h</small></div>
+          <div class="meter" role="progressbar" aria-label="Compute hours used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="71"><i id="compute-bar" style="width:71%"></i></div>
+          <div class="sub fade" id="compute-sub"><span id="compute-reset">Resets Jan 1, 2027</span></div>
+        </article>
+
+        <article class="card" id="invoice-card">
+          <div class="card-head">
+            <span class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h6M9 17h4"/></svg>Next Invoice</span>
+            <button type="button" class="link-btn" id="breakdown-toggle" aria-expanded="true" aria-controls="breakdown">
+              Breakdown
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+          </div>
+          <div class="value num fade" id="next-total">$184.00</div>
+          <div class="sub fade" id="next-sub"><span id="next-date">Due Jan 1, 2027 · Visa •• 4242</span></div>
+        </article>
+      </div>
+
+      <div class="panel">
+        <div class="toolbar">
+          <h2>Invoices <span id="result-count" class="num">5</span></h2>
+          <label class="search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+            <input type="search" id="search" placeholder="Search invoice, date or amount" aria-label="Search invoices" autocomplete="off">
+          </label>
+          <div class="segmented" role="group" aria-label="Filter by status" id="status-filter">
+            <button type="button" data-status="all" aria-pressed="true">All</button>
+            <button type="button" data-status="paid" aria-pressed="false">Paid</button>
+            <button type="button" data-status="upcoming" aria-pressed="false">Upcoming</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <colgroup><col style="width:16%"><col style="width:14%"><col style="width:13%"><col style="width:12%"><col><col style="width:112px"></colgroup>
+            <thead><tr><th>Invoice</th><th>Date</th><th>Status</th><th class="amt">Amount</th><th style="padding-left:32px">Description</th><th><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Actions</span></th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <div class="panel-foot"><span>Receipts are emailed to <b>billing@northwind.dev</b></span><span>Tax ID <b>EU 372 0041 88</b></span></div>
+      </div>
+
+      <div class="popover" id="breakdown" role="dialog" aria-labelledby="bd-title">
+        <div class="pop-head">
+          <h3 id="bd-title">Invoice Breakdown</h3>
+          <button type="button" class="icon-btn" id="breakdown-close" aria-label="Close breakdown">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+        <div class="pop-meta" id="bd-meta">Period Dec 1 – Dec 31, 2026</div>
+        <ul class="lines num" id="bd-lines"></ul>
+        <ul class="lines sum num" id="bd-sum"></ul>
+        <div class="total num"><span>Total due</span><span id="bd-total">$184.00</span></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+(() => {
+  const usd = (n) => (n < 0 ? "−" : "") + "$" + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  const DATA = {
+    monthly: {
+      pill: "Monthly",
+      planPrice: "$149 / month · 5 seats",
+      compute: { used: 142, cap: 200, unit: "h", reset: "Resets Jan 1, 2027" },
+      nextDate: "Due Jan 1, 2027 · Visa •• 4242",
+      period: "Period Dec 1 – Dec 31, 2026",
+      lines: [
+        { label: "Pro plan", note: "Monthly base", amount: 149 },
+        { label: "Extra seats", note: "2 × $12.00", amount: 24 },
+        { label: "Compute overage", note: "Burst pool · 14 h", amount: 21 },
+      ],
+      credits: -10,
+      invoices: [
+        { id: "INV-2027-001", date: "Jan 1, 2027", desc: "Pro · monthly", status: "upcoming", amount: 184 },
+        { id: "INV-2026-012", date: "Dec 1, 2026", desc: "Pro · monthly", status: "paid", amount: 176.4 },
+        { id: "INV-2026-011", date: "Nov 1, 2026", desc: "Pro · monthly", status: "paid", amount: 191.25 },
+        { id: "INV-2026-010", date: "Oct 1, 2026", desc: "Pro · monthly + seats", status: "paid", amount: 173 },
+        { id: "INV-2026-009", date: "Sep 1, 2026", desc: "Pro · monthly", status: "paid", amount: 149 },
+      ],
+    },
+    annual: {
+      pill: "Annual",
+      planPrice: "$1,490 / year · 2 months free",
+      compute: { used: 1704, cap: 2400, unit: "h", reset: "Pooled annually · resets Mar 1, 2027" },
+      nextDate: "Due Mar 1, 2027 · Visa •• 4242",
+      period: "Period Mar 1, 2027 – Feb 29, 2028",
+      lines: [
+        { label: "Pro plan", note: "Annual base", amount: 1490 },
+        { label: "Extra seats", note: "2 × $120.00", amount: 240 },
+        { label: "Compute overage", note: "Included in pool", amount: 0 },
+      ],
+      credits: -120,
+      invoices: [
+        { id: "INV-2027-A03", date: "Mar 1, 2027", desc: "Pro · annual renewal", status: "upcoming", amount: 1610 },
+        { id: "INV-2026-A02", date: "Mar 1, 2026", desc: "Pro · annual", status: "paid", amount: 1570 },
+        { id: "INV-2025-A07", date: "Sep 14, 2025", desc: "Seat add-on · prorated", status: "paid", amount: 64.5 },
+        { id: "INV-2025-A01", date: "Mar 1, 2025", desc: "Pro · annual", status: "paid", amount: 1490 },
+        { id: "INV-2024-A01", date: "Mar 1, 2024", desc: "Starter · annual", status: "paid", amount: 490 },
+      ],
+    },
+  };
+
+  const state = { cycle: "monthly", status: "all", query: "", popOpen: true };
+  const $ = (id) => document.getElementById(id);
+
+  const totals = (d) => {
+    const subtotal = d.lines.reduce((s, l) => s + l.amount, 0);
+    return { subtotal, total: subtotal + d.credits };
+  };
+
+  function renderCycle(animate) {
+    const d = DATA[state.cycle];
+    const { subtotal, total } = totals(d);
+    const apply = () => {
+      $("plan-pill").textContent = d.pill;
+      $("plan-price").textContent = d.planPrice;
+      const pct = Math.round((d.compute.used / d.compute.cap) * 100);
+      $("compute-val").innerHTML = `${d.compute.used.toLocaleString("en-US")} <small>/ ${d.compute.cap.toLocaleString("en-US")} ${d.compute.unit}</small>`;
+      $("compute-pct").textContent = pct + "%";
+      $("compute-bar").style.width = pct + "%";
+      $("compute-bar").parentElement.setAttribute("aria-valuenow", String(pct));
+      $("compute-reset").textContent = d.compute.reset;
+      $("next-total").textContent = usd(total);
+      $("next-date").textContent = d.nextDate;
+      $("bd-meta").textContent = d.period;
+      $("bd-lines").innerHTML = d.lines
+        .map((l) => `<li><span>${l.label}<em>${l.note}</em></span><span>${usd(l.amount)}</span></li>`)
+        .join("");
+      $("bd-sum").innerHTML =
+        `<li><span>Subtotal</span><span>${usd(subtotal)}</span></li>` +
+        `<li class="credit"><span>Credits</span><span>${usd(d.credits)}</span></li>`;
+      $("bd-total").textContent = usd(total);
+      renderRows();
+    };
+    const faders = document.querySelectorAll(".fade");
+    if (!animate) return apply();
+    faders.forEach((el) => el.classList.add("swap"));
+    setTimeout(() => {
+      apply();
+      faders.forEach((el) => el.classList.remove("swap"));
+    }, 160);
+  }
+
+  function renderRows() {
+    const q = state.query.trim().toLowerCase();
+    const rows = DATA[state.cycle].invoices.filter((inv) => {
+      if (state.status !== "all" && inv.status !== state.status) return false;
+      if (!q) return true;
+      return [inv.id, inv.date, inv.desc, inv.status, usd(inv.amount), String(inv.amount)].join(" ").toLowerCase().includes(q);
+    });
+    $("result-count").textContent = String(rows.length);
+    const tbody = $("rows");
+    if (!rows.length) {
+      tbody.innerHTML = `<tr class="empty"><td colspan="6">No invoices match “${escapeHtml(state.query)}”${state.status !== "all" ? " in " + state.status : ""}.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = rows
+      .map(
+        (inv) => `<tr>
+          <td class="id">${inv.id}</td>
+          <td>${inv.date}</td>
+          <td><span class="status ${inv.status}">${inv.status === "paid" ? "Paid" : "Upcoming"}</span></td>
+          <td class="amt num">${usd(inv.amount)}</td>
+          <td style="padding-left:32px">${inv.desc}</td>
+          <td class="act"><button type="button" class="row-act">${inv.status === "paid" ? "PDF" : "Preview"}</button></td>
+        </tr>`
+      )
+      .join("");
+  }
+
+  function escapeHtml(s) {
+    return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  }
+
+  // Anchor popover under the Next Invoice card, arrow pointing at the Breakdown toggle.
+  function positionPopover() {
+    const pop = $("breakdown");
+    const host = pop.offsetParent;
+    const card = $("invoice-card").getBoundingClientRect();
+    const toggle = $("breakdown-toggle").getBoundingClientRect();
+    const hostRect = host.getBoundingClientRect();
+    const top = card.bottom - hostRect.top + 10;
+    const right = hostRect.right - card.right + 12;
+    pop.style.top = top + "px";
+    pop.style.right = right + "px";
+    const popRight = hostRect.right - right;
+    const arrowRight = Math.max(16, popRight - (toggle.left + toggle.width / 2) - 6);
+    pop.style.setProperty("--arrow-right", arrowRight + "px");
+  }
+
+  function setPopover(open, focus) {
+    state.popOpen = open;
+    $("breakdown").hidden = !open;
+    $("breakdown-toggle").setAttribute("aria-expanded", String(open));
+    if (open) positionPopover();
+    if (focus) (open ? $("breakdown-close") : $("breakdown-toggle")).focus();
+  }
+
+  // Wiring
+  document.querySelectorAll("[data-cycle]").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      if (btn.dataset.cycle === state.cycle) return;
+      state.cycle = btn.dataset.cycle;
+      document.querySelectorAll("[data-cycle]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+      renderCycle(true);
+    })
+  );
+  document.querySelectorAll("[data-status]").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      state.status = btn.dataset.status;
+      document.querySelectorAll("[data-status]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+      renderRows();
+    })
+  );
+  $("search").addEventListener("input", (e) => {
+    state.query = e.target.value;
+    renderRows();
+  });
+  $("breakdown-toggle").addEventListener("click", () => setPopover(!state.popOpen, true));
+  $("breakdown-close").addEventListener("click", () => setPopover(false, true));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && state.popOpen) setPopover(false, true);
+  });
+  document.addEventListener("pointerdown", (e) => {
+    if (!state.popOpen) return;
+    if ($("breakdown").contains(e.target) || $("breakdown-toggle").contains(e.target)) return;
+    if (e.target.closest("[data-cycle]")) return; // keep open while comparing cycles
+    setPopover(false, false);
+  });
+  window.addEventListener("resize", () => state.popOpen && positionPopover());
+  $("upgrade").addEventListener("click", () => {
+    const label = $("upgrade-label");
+    label.textContent = "Opening plans…";
+    setTimeout(() => (label.textContent = "Upgrade Plan"), 1200);
+  });
+
+  renderCycle(false);
+  setPopover(true, false);
+})();
+</script>
+</body>
+</html>

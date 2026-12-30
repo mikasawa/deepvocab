@@ -1,0 +1,292 @@
+/* The column with every word, on the front page and in the atlas. The tokens are in the page's
+   own stylesheet. Where the window is narrow or low it stands above the page instead. */
+.book {
+  --col: 292px;
+  display: grid;
+  grid-template-columns: var(--col) minmax(0, 1fr);
+}
+.shelf {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--hair);
+}
+.book [hidden] {
+  display: none !important;
+}
+.skip {
+  position: fixed;
+  top: 8px;
+  left: 16px;
+  z-index: 30;
+  padding: 8px 14px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--frame);
+  font-weight: 600;
+}
+.skip:not(:focus-visible) {
+  transform: translateY(-200%);
+}
+.shelf-head {
+  display: contents;
+}
+.shelf .named {
+  margin: 18px 20px 0;
+}
+.shelf .brand {
+  font-size: 18px;
+}
+.shelf-ask {
+  position: relative;
+  margin: 10px 20px 12px;
+  display: flex;
+  align-items: center;
+  border-bottom: 2px solid var(--ink);
+}
+.shelf-ask:focus-within {
+  border-color: var(--signal);
+}
+.shelf-ask input {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: none;
+  font-size: 16px;
+}
+.shelf-ask input::placeholder {
+  color: var(--slate);
+  opacity: 1;
+}
+.shelf-ask kbd {
+  font: inherit;
+  color: var(--slate);
+}
+.shelf-ask input:focus ~ kbd,
+.shelf-ask input:not(:placeholder-shown) ~ kbd {
+  display: none;
+}
+.shelf-ask button {
+  width: 32px;
+  height: 40px;
+  margin-right: -8px;
+  display: grid;
+  place-items: center;
+}
+.shelf-ask svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+/* ───────── rows */
+.shelf-ways {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--hair);
+}
+.shelf-list {
+  flex: 1;
+  min-height: 0;
+  padding-bottom: 24px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--hair-2) transparent;
+}
+:is(.shelf-ways, .shelf-list) a {
+  display: block;
+  padding: 5px 20px;
+  font-size: 15px;
+  line-height: 1.3;
+  text-decoration: none;
+}
+:is(.shelf-ways, .shelf-list) a:focus-visible {
+  outline-offset: -2px;
+  border-radius: 0;
+}
+.shelf-ways b {
+  font-weight: 650;
+}
+.shelf-ways span {
+  color: var(--slate);
+}
+.shelf-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.shelf-list h2 {
+  padding: 16px 20px 5px;
+  font-size: 15.5px;
+  font-weight: 750;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+.shelf-list li b {
+  display: block;
+  font-weight: 600;
+}
+.shelf-list li :is(span, em) {
+  display: block;
+  font-size: 13.5px;
+  font-style: normal;
+  color: var(--slate);
+}
+.shelf-list li em {
+  color: var(--signal);
+}
+.shelf-list .shelf-recipe {
+  padding-block: 12px;
+  border-bottom: 1px solid var(--hair);
+  font-weight: 650;
+}
+.shelf-none {
+  padding: 14px 20px 0;
+  color: var(--slate);
+}
+:is(.shelf-ways, .shelf-list) a[aria-current] {
+  background: var(--ink);
+  color: var(--frame);
+}
+:is(.shelf-ways, .shelf-list) a[aria-current] :is(span, em) {
+  color: inherit;
+  opacity: 0.72;
+}
+@media (hover: hover) {
+  :is(.shelf-ways, .shelf-list) a:not([aria-current]):hover {
+    background: var(--hover);
+  }
+}
+
+/* ───────── language and theme, always at the foot of the column */
+.prefs {
+  order: 1;
+  padding: 7px 12px 7px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  border-top: 1px solid var(--hair);
+}
+.prefs select {
+  height: 40px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--frame);
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+#theme {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+}
+#theme i {
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid;
+  border-radius: 50%;
+  background: linear-gradient(90deg, currentColor 50%, transparent 50%);
+}
+@media (hover: hover) {
+  .prefs select:hover,
+  #theme:hover {
+    background: var(--hover);
+  }
+}
+
+/* another language is on its way */
+[data-wait] .book:not([data-spoken]) :is([data-shelf], li span, h2 span),
+[data-wait] .book:not([data-spoken]) input::placeholder {
+  color: transparent;
+}
+
+@media (min-width: 1900px) {
+  .book {
+    --col: 336px;
+  }
+  :is(.shelf-ways, .shelf-list) a {
+    font-size: 16px;
+  }
+  .shelf-list li :is(span, em) {
+    font-size: 14.5px;
+  }
+}
+
+/* ───────── a phone: the same parts, one after another; the page says in which order */
+@media (max-width: 860px), (max-height: 500px) {
+  .book {
+    --col: 0px;
+    display: flex;
+    flex-direction: column;
+  }
+  .shelf {
+    display: contents;
+  }
+  .shelf-head {
+    order: -1;
+    height: 52px;
+    padding: 0 calc(var(--side) - 12px) 0 var(--side);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .shelf .named {
+    margin: 0;
+  }
+  .prefs {
+    padding: 0;
+    border: 0;
+  }
+  .prefs select {
+    text-align: right;
+  }
+  .shelf-ask {
+    margin: 4px var(--side) 12px;
+  }
+  .shelf-ask kbd {
+    display: none;
+  }
+  .shelf-ways {
+    margin-top: 18px;
+    padding-top: 8px;
+    border-top: 1px solid var(--hair);
+  }
+  .shelf-list {
+    flex: none;
+    overflow: visible;
+  }
+  :is(.shelf-ways, .shelf-list) a {
+    padding: 8px var(--side);
+    font-size: 16px;
+  }
+  .shelf-list li :is(span, em) {
+    font-size: 14.5px;
+  }
+  .shelf-list h2,
+  .shelf-none {
+    padding-inline: var(--side);
+  }
+}
+@media (scripting: none) {
+  .shelf-ask,
+  .prefs {
+    display: none !important;
+  }
+}

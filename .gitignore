@@ -1,0 +1,44 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Dependencies & build output
+node_modules
+dist
+**/dist
+dist-ssr
+coverage
+.vite
+*.tsbuildinfo
+
+# Local env / overrides
+*.local
+.env
+.env.*
+!.env.example
+
+# Parallel design contest scratch space
+.design-contest
+
+# Generated CLI/npm package artifacts (built via `pnpm run build:cli` / `pnpm run gen:agent`)
+packages/cli/vocab.json
+packages/cli/SKILL.md
+packages/cli/LICENSE
+packages/cli/*.tgz
+apps/web/public/agents/deepvocab.mjs
+apps/web/public/SKILL.md
+apps/web/public/llms.txt
+
+# Editor
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.sw?
+
+# Agent worktrees
+.claude/worktrees/

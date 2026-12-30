@@ -1,0 +1,659 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project Inspector · Slide-Over Drawer</title>
+<style>
+  :root {
+    --bg: #f3f2ee;
+    --surface: #ffffff;
+    --surface-2: #f8f7f4;
+    --ink: #1b1b19;
+    --ink-2: #45443f;
+    --muted: #77756d;
+    --line: #e4e2db;
+    --line-2: #d6d3ca;
+    --accent: #2f55e4;
+    --accent-soft: #e8edfd;
+    --ok: #1f8a5b;
+    --warn: #b7741a;
+    --danger: #c43d3d;
+    --radius: 10px;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+    --drawer-w: 400px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font: 14px/1.45 var(--sans);
+    color: var(--ink);
+    background: var(--bg);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .app { position: relative; width: 100vw; height: 100vh; min-height: 560px; overflow: hidden; display: grid; grid-template-rows: 60px 1fr; }
+
+  /* ---------- Toolbar ---------- */
+  .toolbar {
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+    padding: 0 20px; border-bottom: 1px solid var(--line); background: var(--surface);
+  }
+  .crumbs { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .mark { width: 22px; height: 22px; border-radius: 6px; background: var(--ink); display: grid; place-items: center; flex: none; }
+  .mark i { width: 8px; height: 8px; border-radius: 2px; background: var(--bg); transform: rotate(45deg); }
+  .crumbs .org { color: var(--muted); }
+  .crumbs .sep { color: var(--line-2); }
+  .crumbs .proj { font-weight: 600; white-space: nowrap; }
+
+  .seg {
+    position: relative; display: inline-grid; grid-auto-flow: column; gap: 2px;
+    padding: 3px; border-radius: 9px; background: #ecebe6; border: 1px solid var(--line);
+  }
+  .seg-ind {
+    position: absolute; top: 3px; bottom: 3px; left: 0; width: 0; border-radius: 6px;
+    background: var(--surface);
+    box-shadow: 0 1px 2px rgba(20,20,15,.10), 0 0 0 1px rgba(20,20,15,.05);
+    will-change: transform, width;
+  }
+  .seg button {
+    position: relative; z-index: 1; border: 0; background: none; cursor: pointer;
+    padding: 6px 16px; border-radius: 6px; font-size: 13px; font-weight: 500; color: var(--muted);
+    transition: color .15s ease;
+  }
+  .seg button[aria-selected="true"] { color: var(--ink); }
+  .seg button:hover { color: var(--ink); }
+
+  .tools { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px;
+    border-radius: 8px; border: 1px solid var(--line-2); background: var(--surface);
+    font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap;
+    transition: background-color .12s ease, border-color .12s ease, transform .08s ease;
+  }
+  .btn:hover { background: var(--surface-2); }
+  .btn:active { transform: scale(.97); }
+  .btn.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .btn.primary:hover { background: #33322e; }
+  .btn kbd {
+    font: 11px/1 var(--mono); padding: 3px 5px; border-radius: 4px;
+    background: rgba(255,255,255,.14); color: rgba(255,255,255,.8);
+  }
+  .btn.stress .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--line-2); transition: background-color .12s; }
+  .btn.stress .ms { font: 11px var(--mono); color: var(--muted); }
+  .btn.stress[aria-pressed="true"] { border-color: var(--danger); color: var(--danger); background: #fdf3f3; }
+  .btn.stress[aria-pressed="true"] .dot { background: var(--danger); animation: pulse .44s steps(2, jump-none) infinite; }
+  .btn.stress[aria-pressed="true"] .ms { color: var(--danger); }
+  @keyframes pulse { 50% { opacity: .25; } }
+
+  /* ---------- Main canvas ---------- */
+  .canvas { position: relative; overflow: hidden; }
+  .panel { position: absolute; inset: 0; padding: 32px 40px 0; overflow: auto; }
+  .panel[hidden] { display: none; }
+  .panel.enter { animation: panelIn .2s cubic-bezier(.2,.8,.2,1); }
+  @keyframes panelIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  .head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; max-width: 760px; margin-bottom: 20px; }
+  .eyebrow { font: 11px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  h1 { font-size: 24px; line-height: 1.2; letter-spacing: -.015em; margin: 0; font-weight: 650; }
+  .summary { display: flex; gap: 18px; color: var(--muted); font-size: 13px; }
+  .summary b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  .tasks { list-style: none; margin: 0; padding: 0; max-width: 760px; display: grid; gap: 8px; }
+  .task {
+    position: relative; display: grid; grid-template-columns: 22px 1fr auto auto; align-items: center; gap: 16px;
+    padding: 14px 16px 14px 18px; border-radius: var(--radius); background: var(--surface);
+    border: 1px solid var(--line); cursor: pointer; text-align: left; width: 100%;
+    transition: border-color .12s ease, box-shadow .12s ease, transform .1s ease;
+  }
+  .task:hover { border-color: var(--line-2); box-shadow: 0 1px 3px rgba(20,20,15,.06); }
+  .task:active { transform: scale(.995); }
+  .task::before {
+    content: ""; position: absolute; left: -1px; top: 12px; bottom: 12px; width: 3px; border-radius: 0 3px 3px 0;
+    background: var(--accent); transform: scaleY(0); transition: transform .18s cubic-bezier(.2,.8,.2,1);
+  }
+  .task[aria-current="true"] { border-color: #c9d3fa; box-shadow: 0 0 0 3px var(--accent-soft); }
+  .task[aria-current="true"]::before { transform: scaleY(1); }
+  .check { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--line-2); display: grid; place-items: center; }
+  .check.done { background: var(--ok); border-color: var(--ok); }
+  .check.done::after { content: ""; width: 7px; height: 4px; border: solid #fff; border-width: 0 0 1.6px 1.6px; transform: translateY(-1px) rotate(-45deg); }
+  .check.prog { border-color: var(--warn); background: conic-gradient(var(--warn) 0 50%, transparent 0); }
+  .t-title { font-weight: 550; }
+  .task .done-t { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line-2); }
+  .t-meta { display: flex; gap: 10px; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  .tag { font: 11px/1 var(--mono); padding: 4px 6px; border-radius: 4px; background: #f0efea; color: var(--ink-2); }
+  .prio { font: 11px var(--mono); color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .prio i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .prio.high { color: var(--danger); }
+  .prio.med { color: var(--warn); }
+  .avatar { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 600; color: #fff; }
+
+  .hint { max-width: 760px; margin-top: 18px; color: var(--muted); font-size: 12.5px; display: flex; gap: 16px; }
+  .hint kbd { font: 11px var(--mono); border: 1px solid var(--line-2); border-bottom-width: 2px; border-radius: 4px; padding: 1px 5px; background: var(--surface); color: var(--ink-2); }
+
+  .feed { list-style: none; margin: 0; padding: 0; max-width: 760px; }
+  .feed li { display: grid; grid-template-columns: 64px 12px 1fr; gap: 14px; padding: 10px 0; align-items: start; }
+  .feed time { font: 12px var(--mono); color: var(--muted); padding-top: 1px; }
+  .feed .node { width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--accent); background: var(--surface); margin-top: 5px; }
+  .feed li + li { border-top: 1px dashed var(--line); }
+
+  .settings { max-width: 560px; display: grid; gap: 10px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+  .row small { display: block; color: var(--muted); font-size: 12.5px; }
+  .chips { display: flex; gap: 4px; }
+  .chips button { border: 1px solid var(--line-2); background: var(--surface); border-radius: 6px; padding: 5px 10px; font-size: 12.5px; cursor: pointer; }
+  .chips button[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .chips code { font: 10.5px var(--mono); opacity: .65; margin-left: 4px; }
+
+  /* ---------- Drawer ---------- */
+  .drawer {
+    position: absolute; top: 0; bottom: 0; right: -80px; width: calc(var(--drawer-w) + 80px);
+    padding-right: 80px; background: var(--surface); border-left: 1px solid var(--line);
+    transform: translate3d(var(--drawer-w), 0, 0); will-change: transform; z-index: 20;
+    display: flex; flex-direction: column;
+  }
+  .drawer-shadow { position: absolute; inset: 0; pointer-events: none; box-shadow: -18px 0 40px rgba(20,20,15,.14), -2px 0 6px rgba(20,20,15,.06); opacity: 0; }
+  .handle {
+    position: absolute; left: -26px; top: 50%; width: 26px; height: 96px; margin-top: -48px;
+    border: 1px solid var(--line); border-right: 0; border-radius: 10px 0 0 10px; background: var(--surface);
+    cursor: grab; touch-action: none; display: grid; place-items: center; padding: 0;
+    box-shadow: -4px 0 10px rgba(20,20,15,.06);
+  }
+  .handle:active { cursor: grabbing; }
+  .handle .grip { display: grid; grid-template-columns: 3px 3px; gap: 4px 3px; }
+  .handle .grip i { width: 3px; height: 3px; border-radius: 50%; background: var(--line-2); transition: background-color .12s; }
+  .handle:hover .grip i, .handle.dragging .grip i { background: var(--ink-2); }
+  body.dragging, body.dragging * { cursor: grabbing !important; user-select: none; }
+
+  .d-head { padding: 22px 24px 18px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .d-id { font: 11px var(--mono); color: var(--muted); letter-spacing: .04em; }
+  .d-title { font-size: 18px; font-weight: 650; letter-spacing: -.01em; margin: 6px 0 0; line-height: 1.3; }
+  .icon-btn { width: 30px; height: 30px; border-radius: 7px; border: 1px solid transparent; background: none; cursor: pointer; display: grid; place-items: center; color: var(--muted); flex: none; }
+  .icon-btn:hover { background: var(--surface-2); border-color: var(--line); color: var(--ink); }
+  .d-body { padding: 18px 24px 24px; overflow: auto; flex: 1; }
+  .d-body.swap { animation: panelIn .16s cubic-bezier(.2,.8,.2,1); }
+  .fields { display: grid; grid-template-columns: 96px 1fr; row-gap: 10px; font-size: 13px; margin: 0 0 20px; }
+  .fields dt { color: var(--muted); }
+  .fields dd { margin: 0; display: flex; align-items: center; gap: 8px; }
+  .pill { font-size: 12px; padding: 2px 8px; border-radius: 99px; border: 1px solid; }
+  .pill.todo { color: var(--muted); border-color: var(--line-2); }
+  .pill.prog { color: var(--warn); border-color: #ecd3ad; background: #fdf7ee; }
+  .pill.done { color: var(--ok); border-color: #b9dcc9; background: #f0f8f3; }
+  .d-sec { font: 11px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
+  .d-desc { color: var(--ink-2); margin: 0 0 20px; font-size: 13.5px; }
+  .sub { list-style: none; padding: 0; margin: 0 0 20px; display: grid; gap: 6px; font-size: 13px; }
+  .sub li { display: flex; align-items: center; gap: 10px; }
+  .sub .check { width: 15px; height: 15px; }
+  .sub .check.done::after { width: 6px; height: 3px; }
+  .meter { height: 4px; border-radius: 2px; background: #ecebe6; overflow: hidden; margin: -2px 0 14px; }
+  .meter i { display: block; height: 100%; background: var(--ok); border-radius: 2px; }
+
+  /* ---------- Readout ---------- */
+  .readout {
+    position: absolute; left: 16px; bottom: 16px; z-index: 30; width: 236px;
+    background: #191917; color: #e9e8e3; border-radius: 10px; padding: 10px 12px 10px;
+    font: 11px/1.5 var(--mono); font-variant-numeric: tabular-nums;
+    box-shadow: 0 8px 24px rgba(20,20,15,.22);
+  }
+  .ro-head { display: flex; justify-content: space-between; color: #8f8d85; margin-bottom: 4px; letter-spacing: .06em; text-transform: uppercase; font-size: 10px; }
+  .ro-mode { color: #9fb3ff; }
+  .ro-mode.drag { color: #ffd37a; }
+  .ro-mode.rest { color: #8f8d85; }
+  .ro-grid { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; }
+  .ro-grid span { color: #8f8d85; }
+  .ro-grid b { font-weight: 500; text-align: right; }
+  .ro-track { position: relative; height: 4px; background: #2e2d2a; border-radius: 2px; margin: 8px 0 6px; }
+  .ro-track i { position: absolute; top: -2px; width: 2px; height: 8px; background: #fff; border-radius: 1px; }
+  .ro-track em { position: absolute; top: -3px; width: 1px; height: 10px; background: #5a6fd8; }
+  canvas.spark { display: block; width: 212px; height: 30px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .panel.enter, .d-body.swap { animation-duration: .01s; }
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="toolbar">
+    <div class="crumbs">
+      <span class="mark" aria-hidden="true"><i></i></span>
+      <span class="org">Halden</span><span class="sep">/</span><span class="proj">Q1 Launch</span>
+    </div>
+
+    <div class="seg" role="tablist" aria-label="Project views" id="seg">
+      <span class="seg-ind" id="segInd" aria-hidden="true"></span>
+      <button role="tab" id="tab-overview" aria-controls="p-overview" aria-selected="true">Overview</button>
+      <button role="tab" id="tab-activity" aria-controls="p-activity" aria-selected="false" tabindex="-1">Activity</button>
+      <button role="tab" id="tab-settings" aria-controls="p-settings" aria-selected="false" tabindex="-1">Settings</button>
+    </div>
+
+    <div class="tools">
+      <button class="btn stress" id="stressBtn" aria-pressed="false" title="Toggle the drawer every 220 ms">
+        <span class="dot" aria-hidden="true"></span>Stress-Test Rapid Toggle<span class="ms">220ms</span>
+      </button>
+      <button class="btn primary" id="toggleBtn" aria-controls="drawer" aria-expanded="false">
+        Toggle Inspector <kbd>I</kbd>
+      </button>
+    </div>
+  </header>
+
+  <main class="canvas">
+    <section class="panel" id="p-overview" role="tabpanel" aria-labelledby="tab-overview">
+      <div class="head">
+        <div>
+          <div class="eyebrow">Sprint 14 · ends Jan 9</div>
+          <h1>Launch checklist</h1>
+        </div>
+        <div class="summary"><span><b>1</b> done</span><span><b>1</b> in progress</span><span><b>2</b> to do</span></div>
+      </div>
+      <ul class="tasks" id="tasks"></ul>
+      <div class="hint">
+        <span>Click a task or drag the edge handle</span>
+        <span><kbd>I</kbd> toggle</span>
+        <span><kbd>Esc</kbd> close</span>
+      </div>
+    </section>
+
+    <section class="panel" id="p-activity" role="tabpanel" aria-labelledby="tab-activity" hidden>
+      <div class="head"><div><div class="eyebrow">Last 48 hours</div><h1>Activity</h1></div></div>
+      <ul class="feed">
+        <li><time>09:42</time><span class="node"></span><div><b>Mara Okafor</b> marked <b>Pricing page copy</b> as done</div></li>
+        <li><time>09:10</time><span class="node"></span><div><b>Theo Lind</b> moved <b>Onboarding email sequence</b> to In progress</div></li>
+        <li><time>Yesterday</time><span class="node"></span><div><b>Iris Chen</b> attached <i>press-kit-v3.zip</i> to <b>Press kit assets</b></div></li>
+        <li><time>Yesterday</time><span class="node"></span><div><b>Sam Duarte</b> set priority of <b>Status page &amp; incident runbook</b> to High</div></li>
+        <li><time>Mon</time><span class="node"></span><div><b>Mara Okafor</b> created the sprint <b>Q1 Launch</b></div></li>
+      </ul>
+    </section>
+
+    <section class="panel" id="p-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+      <div class="head"><div><div class="eyebrow">Workspace</div><h1>Settings</h1></div></div>
+      <div class="settings">
+        <div class="row">
+          <div>Drawer spring<small>Stiffness and damping ratio for the inspector</small></div>
+          <div class="chips" id="springChips">
+            <button data-k="760" data-z="0.92" aria-pressed="false">Snappy<code>k760</code></button>
+            <button data-k="520" data-z="0.84" aria-pressed="true">Balanced<code>k520</code></button>
+            <button data-k="240" data-z="0.72" aria-pressed="false">Soft<code>k240</code></button>
+          </div>
+        </div>
+        <div class="row">
+          <div>Stress interval<small>Toggle period for the rapid reversal test</small></div>
+          <div class="chips" id="intervalChips">
+            <button data-ms="140" aria-pressed="false">140ms</button>
+            <button data-ms="220" aria-pressed="true">220ms</button>
+            <button data-ms="400" aria-pressed="false">400ms</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="drawer" id="drawer" aria-label="Inspector" aria-hidden="true">
+      <div class="drawer-shadow" id="drawerShadow"></div>
+      <button class="handle" id="handle" aria-label="Drag or click to open or close the inspector" aria-controls="drawer">
+        <span class="grip" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+      </button>
+      <div class="d-head">
+        <div>
+          <div class="d-id" id="dId">HAL-142</div>
+          <h2 class="d-title" id="dTitle">Task</h2>
+        </div>
+        <button class="icon-btn" id="closeBtn" aria-label="Close inspector">
+          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="d-body" id="dBody"></div>
+    </aside>
+
+    <div class="readout" aria-live="off">
+      <div class="ro-head"><span>Drawer spring</span><span class="ro-mode rest" id="roMode">rest</span></div>
+      <div class="ro-grid">
+        <span>pos</span><b id="roPos">0.0 px</b>
+        <span>vel</span><b id="roVel">0 px/s</b>
+        <span>target</span><b id="roTarget">closed</b>
+        <span>reversals</span><b id="roRev">0</b>
+      </div>
+      <div class="ro-track"><em id="roTgt"></em><i id="roDot"></i></div>
+      <canvas class="spark" id="spark" width="424" height="60"></canvas>
+    </div>
+  </main>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  /* ---------------- Data ---------------- */
+  const PEOPLE = {
+    MO: { name: "Mara Okafor", color: "#7a5af5" },
+    TL: { name: "Theo Lind", color: "#1f8a5b" },
+    IC: { name: "Iris Chen", color: "#d0612c" },
+    SD: { name: "Sam Duarte", color: "#2f55e4" },
+  };
+  const TASKS = [
+    { id: "HAL-139", title: "Pricing page copy", status: "done", tag: "Web", due: "Dec 12", who: "MO", prio: "low",
+      desc: "Final copy for the three plan tiers, FAQ, and the annual-billing toggle. Legal has signed off on the refund wording.",
+      subs: [["Tier descriptions", 1], ["FAQ answers", 1], ["Legal review", 1]] },
+    { id: "HAL-142", title: "Onboarding email sequence", status: "prog", tag: "Lifecycle", due: "Dec 19", who: "TL", prio: "med",
+      desc: "Five-step drip for new workspaces: welcome, first project, invite teammates, integrations, and a day-14 check-in.",
+      subs: [["Welcome email", 1], ["First project nudge", 1], ["Invite teammates", 0], ["Integrations tour", 0]] },
+    { id: "HAL-147", title: "Press kit assets", status: "todo", tag: "Brand", due: "Jan 3", who: "IC", prio: "med",
+      desc: "Logo lockups, product screenshots at 2x, founder headshots and a one-page fact sheet for launch-day press.",
+      subs: [["Logo lockups", 0], ["Screenshots", 0], ["Fact sheet", 0]] },
+    { id: "HAL-151", title: "Status page & incident runbook", status: "todo", tag: "Infra", due: "Jan 6", who: "SD", prio: "high",
+      desc: "Public status page wired to uptime checks, plus a runbook covering paging, comms templates and rollback steps.",
+      subs: [["Uptime checks", 0], ["Comms templates", 0], ["Rollback drill", 0]] },
+  ];
+  const STATUS = { done: "Done", prog: "In progress", todo: "To do" };
+  const PRIO = { high: "High", med: "Medium", low: "Low" };
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+  /* ---------------- Task list ---------------- */
+  const tasksEl = $("tasks");
+  tasksEl.innerHTML = TASKS.map((t, i) => {
+    const p = PEOPLE[t.who];
+    return `<li><button class="task" data-i="${i}" aria-current="false">
+      <span class="check ${t.status === "done" ? "done" : t.status === "prog" ? "prog" : ""}" aria-hidden="true"></span>
+      <span><span class="t-title ${t.status === "done" ? "done-t" : ""}">${esc(t.title)}</span>
+        <span class="t-meta"><span class="tag">${esc(t.tag)}</span><span>${esc(t.id)}</span><span>Due ${esc(t.due)}</span></span></span>
+      <span class="prio ${t.prio}"><i></i>${PRIO[t.prio]}</span>
+      <span class="avatar" style="background:${p.color}" title="${esc(p.name)}">${t.who}</span>
+    </button></li>`;
+  }).join("");
+  const taskBtns = [...tasksEl.querySelectorAll(".task")];
+
+  let selected = 1;
+  function renderInspector(i, animate) {
+    const t = TASKS[i];
+    const p = PEOPLE[t.who];
+    const doneCount = t.subs.filter((s) => s[1]).length;
+    $("dId").textContent = t.id;
+    $("dTitle").textContent = t.title;
+    const body = $("dBody");
+    body.innerHTML = `
+      <dl class="fields">
+        <dt>Status</dt><dd><span class="pill ${t.status}">${STATUS[t.status]}</span></dd>
+        <dt>Assignee</dt><dd><span class="avatar" style="background:${p.color};width:20px;height:20px;font-size:9px">${t.who}</span>${esc(p.name)}</dd>
+        <dt>Priority</dt><dd><span class="prio ${t.prio}"><i></i>${PRIO[t.prio]}</span></dd>
+        <dt>Due</dt><dd>${esc(t.due)}</dd>
+        <dt>Label</dt><dd><span class="tag">${esc(t.tag)}</span></dd>
+      </dl>
+      <p class="d-sec">Description</p>
+      <p class="d-desc">${esc(t.desc)}</p>
+      <p class="d-sec">Subtasks · ${doneCount}/${t.subs.length}</p>
+      <div class="meter"><i style="width:${(doneCount / t.subs.length) * 100}%"></i></div>
+      <ul class="sub">${t.subs.map(([n, d]) => `<li><span class="check ${d ? "done" : ""}"></span>${esc(n)}</li>`).join("")}</ul>`;
+    if (animate) { body.classList.remove("swap"); void body.offsetWidth; body.classList.add("swap"); }
+    taskBtns.forEach((b, j) => b.setAttribute("aria-current", String(j === i && drawer.target > 0)));
+  }
+
+  /* ---------------- Spring core ----------------
+     Damped harmonic oscillator, unit mass:  x'' = -k (x - target) - c x',  c = 2ζ√k.
+     Integrated with semi-implicit Euler at a fixed 1/240 s substep, so the
+     result is frame-rate independent. Retargeting never resets velocity,
+     which is what makes mid-flight reversals continuous. */
+  const SUBSTEP = 1 / 240;
+  function makeSpring(x, k, zeta) { return { x, v: 0, target: x, k, zeta, active: false }; }
+  function stepSpring(s, dt) {
+    const c = 2 * Math.sqrt(s.k) * s.zeta;
+    const a = -s.k * (s.x - s.target) - c * s.v;
+    s.v += a * dt;
+    s.x += s.v * dt;
+  }
+  function settle(s, eps) {
+    if (Math.abs(s.x - s.target) < eps && Math.abs(s.v) < eps * 12) { s.x = s.target; s.v = 0; s.active = false; }
+  }
+
+  /* ---------------- Drawer ---------------- */
+  const W = 400;
+  const drawerEl = $("drawer");
+  const shadowEl = $("drawerShadow");
+  const handle = $("handle");
+  const toggleBtn = $("toggleBtn");
+  const drawer = makeSpring(0, 520, 0.84);
+  let mode = "rest";            // rest | spring | drag
+  let reversals = 0;
+
+  function setTarget(open) {
+    const next = open ? W : 0;
+    if (next === drawer.target) return;
+    // A reversal = new target while the drawer is still moving toward the old one.
+    if (drawer.active || mode === "drag") reversals++;
+    drawer.target = next;
+    drawer.active = true;
+    if (mode !== "drag") mode = "spring";
+    const expanded = String(open);
+    toggleBtn.setAttribute("aria-expanded", expanded);
+    drawerEl.setAttribute("aria-hidden", String(!open));
+    taskBtns.forEach((b, j) => b.setAttribute("aria-current", String(open && j === selected)));
+    kick();
+  }
+  const toggle = () => setTarget(drawer.target === 0);
+
+  // Rubber band beyond the rails: resistance grows with distance (asymptote 90px).
+  function rubber(d) { const L = 90; return L * (1 - 1 / (d / L * 0.6 + 1)); }
+  function unrubber(y) { const L = 90; return (L / 0.6) * (1 / (1 - Math.min(y, L - 0.01) / L) - 1); }
+  function bandClamp(raw) {
+    if (raw > W) return W + rubber(raw - W);
+    if (raw < 0) return -rubber(-raw);
+    return raw;
+  }
+
+  let drag = null;
+  handle.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    handle.setPointerCapture(e.pointerId);
+    // Catch the drawer mid-flight: start from where it is now, not where it was going.
+    drag = { id: e.pointerId, startPx: e.clientX, startX: drawer.x, moved: false, samples: [{ t: e.timeStamp, x: drawer.x }] };
+    if (drawer.x > W) drag.startX = W + unrubber(drawer.x - W);   // invert the band so grabbing never jumps
+    else if (drawer.x < 0) drag.startX = -unrubber(-drawer.x);
+    mode = "drag";
+    drawer.v = 0;
+    handle.classList.add("dragging");
+    document.body.classList.add("dragging");
+    kick();
+  });
+  handle.addEventListener("pointermove", (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = drag.startPx - e.clientX;
+    if (Math.abs(dx) > 3) drag.moved = true;
+    drawer.x = bandClamp(drag.startX + dx);
+    const s = drag.samples;
+    s.push({ t: e.timeStamp, x: drawer.x });
+    while (s.length > 2 && e.timeStamp - s[0].t > 100) s.shift();
+    kick();
+  });
+  function endDrag(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    handle.classList.remove("dragging");
+    document.body.classList.remove("dragging");
+    const d = drag; drag = null;
+    mode = "spring";
+    if (!d.moved) { drawer.active = true; toggle(); return; }
+    // Release velocity from the last ~100ms of samples; stale samples mean the hand stopped.
+    const s = d.samples, last = s[s.length - 1], first = s[0];
+    let v = 0;
+    if (e.timeStamp - last.t < 60 && last.t > first.t) v = ((last.x - first.x) / (last.t - first.t)) * 1000;
+    v = Math.max(-6000, Math.min(6000, v));
+    // Project where a decelerating throw would land; flick beats position.
+    const projected = drawer.x + v * 0.18;
+    const open = Math.abs(v) > 400 ? v > 0 : projected > W / 2;
+    drawer.v = v;
+    drawer.active = false;          // drag is not a flight; don't count the release as a reversal
+    const before = drawer.target;
+    setTarget(open);
+    if (before === drawer.target) { drawer.active = true; kick(); }
+  }
+  handle.addEventListener("pointerup", endDrag);
+  handle.addEventListener("pointercancel", endDrag);
+  handle.addEventListener("lostpointercapture", (e) => { if (drag) endDrag(e); });
+  handle.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
+  handle.addEventListener("click", (e) => { if (e.detail === 0) toggle(); }); // keyboard-synthesized click only
+
+  toggleBtn.addEventListener("click", toggle);
+  $("closeBtn").addEventListener("click", () => setTarget(false));
+  taskBtns.forEach((b, i) => b.addEventListener("click", () => {
+    if (i === selected && drawer.target === W) { setTarget(false); return; }
+    const swap = i !== selected;
+    selected = i;
+    renderInspector(i, swap && drawer.x > 4);
+    setTarget(true);
+  }));
+
+  /* ---------------- Stress test ---------------- */
+  const stressBtn = $("stressBtn");
+  let stressTimer = 0, stressMs = 220;
+  function startStress() {
+    clearInterval(stressTimer);
+    stressTimer = setInterval(() => { if (!drag) toggle(); }, stressMs);
+    stressBtn.setAttribute("aria-pressed", "true");
+    toggle();
+  }
+  function stopStress() { clearInterval(stressTimer); stressTimer = 0; stressBtn.setAttribute("aria-pressed", "false"); }
+  stressBtn.addEventListener("click", () => (stressTimer ? stopStress() : startStress()));
+
+  /* ---------------- Segmented control ---------------- */
+  const tabs = [...document.querySelectorAll('#seg [role="tab"]')];
+  const panels = tabs.map((t) => $(t.getAttribute("aria-controls")));
+  const segInd = $("segInd");
+  const indX = makeSpring(0, 640, 0.86);
+  const indW = makeSpring(0, 640, 0.86);
+  let activeTab = 0;
+  function measureTab(i) { return { x: tabs[i].offsetLeft, w: tabs[i].offsetWidth }; }
+  function selectTab(i, focus) {
+    if (i === activeTab) return;
+    tabs[activeTab].setAttribute("aria-selected", "false"); tabs[activeTab].tabIndex = -1;
+    panels[activeTab].hidden = true; panels[activeTab].classList.remove("enter");
+    activeTab = i;
+    tabs[i].setAttribute("aria-selected", "true"); tabs[i].tabIndex = 0;
+    if (focus) tabs[i].focus();
+    const p = panels[i]; p.hidden = false; p.classList.remove("enter"); void p.offsetWidth; p.classList.add("enter");
+    const m = measureTab(i);
+    indX.target = m.x; indW.target = m.w; indX.active = indW.active = true;
+    kick();
+  }
+  tabs.forEach((t, i) => t.addEventListener("click", () => selectTab(i, false)));
+  $("seg").addEventListener("keydown", (e) => {
+    const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (!d) return;
+    e.preventDefault();
+    selectTab((activeTab + d + tabs.length) % tabs.length, true);
+  });
+  function placeIndicatorNow() {
+    const m = measureTab(activeTab);
+    indX.x = indX.target = m.x; indW.x = indW.target = m.w; indX.v = indW.v = 0;
+    segInd.style.transform = `translate3d(${m.x}px,0,0)`; segInd.style.width = m.w + "px";
+  }
+
+  /* ---------------- Settings ---------------- */
+  function chipGroup(id, onPick) {
+    const btns = [...$(id).querySelectorAll("button")];
+    btns.forEach((b) => b.addEventListener("click", () => {
+      btns.forEach((o) => o.setAttribute("aria-pressed", String(o === b)));
+      onPick(b);
+    }));
+  }
+  chipGroup("springChips", (b) => { drawer.k = +b.dataset.k; drawer.zeta = +b.dataset.z; });
+  chipGroup("intervalChips", (b) => {
+    stressMs = +b.dataset.ms;
+    stressBtn.querySelector(".ms").textContent = stressMs + "ms";
+    if (stressTimer) { clearInterval(stressTimer); stressTimer = setInterval(() => { if (!drag) toggle(); }, stressMs); }
+  });
+
+  /* ---------------- Keyboard ---------------- */
+  document.addEventListener("keydown", (e) => {
+    if (e.target.closest && e.target.closest("input,textarea")) return;
+    if (e.key === "Escape") { if (stressTimer) stopStress(); setTarget(false); }
+    else if ((e.key === "i" || e.key === "I") && !e.metaKey && !e.ctrlKey && !e.altKey) toggle();
+  });
+
+  /* ---------------- Readout ---------------- */
+  const ro = { pos: $("roPos"), vel: $("roVel"), tgt: $("roTarget"), rev: $("roRev"), mode: $("roMode"), dot: $("roDot"), tm: $("roTgt") };
+  const spark = $("spark"), sctx = spark.getContext("2d");
+  const HIST = 120;
+  const hist = new Float32Array(HIST);
+  let histHead = 0, lastVel = 0, velSampleT = 0, lastXForVel = 0;
+  const TRACK_W = 212;
+  function drawReadout(vel) {
+    ro.pos.textContent = drawer.x.toFixed(1) + " px";
+    ro.vel.textContent = Math.round(vel) + " px/s";
+    ro.tgt.textContent = drawer.target === W ? "open" : "closed";
+    ro.rev.textContent = String(reversals);
+    ro.mode.textContent = mode;
+    ro.mode.className = "ro-mode " + mode;
+    const px = (v) => Math.max(-6, Math.min(TRACK_W + 6, (v / W) * TRACK_W));
+    ro.dot.style.transform = `translate3d(${px(drawer.x) - 1}px,0,0)`;
+    ro.tm.style.transform = `translate3d(${px(drawer.target)}px,0,0)`;
+
+    const w = spark.width, h = spark.height, mid = h / 2;
+    sctx.clearRect(0, 0, w, h);
+    sctx.strokeStyle = "#34332f"; sctx.lineWidth = 1;
+    sctx.beginPath(); sctx.moveTo(0, mid + .5); sctx.lineTo(w, mid + .5); sctx.stroke();
+    sctx.strokeStyle = mode === "drag" ? "#ffd37a" : "#9fb3ff"; sctx.lineWidth = 2;
+    sctx.beginPath();
+    for (let i = 0; i < HIST; i++) {
+      const v = hist[(histHead + i) % HIST];
+      const y = mid - Math.max(-1, Math.min(1, v / 4000)) * (mid - 3);
+      const x = (i / (HIST - 1)) * w;
+      if (i) sctx.lineTo(x, y); else sctx.moveTo(x, y);
+    }
+    sctx.stroke();
+  }
+
+  /* ---------------- Frame loop (runs only while something moves) ---------------- */
+  let raf = 0, lastT = 0, acc = 0;
+  function kick() { if (!raf) { lastT = 0; raf = requestAnimationFrame(frame); } }
+  function frame(t) {
+    raf = 0;
+    const dt = lastT ? Math.min((t - lastT) / 1000, 1 / 20) : 1 / 60;
+    lastT = t;
+    acc += dt;
+    while (acc >= SUBSTEP) {
+      if (mode !== "drag" && drawer.active) stepSpring(drawer, SUBSTEP);
+      if (indX.active) stepSpring(indX, SUBSTEP);
+      if (indW.active) stepSpring(indW, SUBSTEP);
+      acc -= SUBSTEP;
+    }
+    if (mode !== "drag" && drawer.active) { settle(drawer, 0.25); if (!drawer.active) mode = "rest"; }
+    if (indX.active) settle(indX, 0.2);
+    if (indW.active) settle(indW, 0.2);
+
+    // Paint
+    const x = drawer.x;
+    drawerEl.style.transform = `translate3d(${(W - x).toFixed(2)}px,0,0)`;
+    shadowEl.style.opacity = Math.max(0, Math.min(1, x / W)).toFixed(3);
+    segInd.style.transform = `translate3d(${indX.x.toFixed(2)}px,0,0)`;
+    segInd.style.width = indW.x.toFixed(2) + "px";
+
+    // Velocity shown = physical velocity of the drawer edge (measured, so it also works while dragging).
+    const vel = mode === "drag" ? (velSampleT ? (x - lastXForVel) / dt : 0) : drawer.v;
+    lastVel = lastVel * 0.5 + vel * 0.5;
+    if (Math.abs(lastVel) < 0.5) lastVel = 0;
+    velSampleT = t; lastXForVel = x;
+    hist[histHead] = lastVel; histHead = (histHead + 1) % HIST;
+    drawReadout(lastVel);
+
+    const moving = drawer.active || mode === "drag" || indX.active || indW.active || Math.abs(lastVel) > 1 || hist.some((v) => v !== 0);
+    if (moving) raf = requestAnimationFrame(frame);
+    else { velSampleT = 0; acc = 0; }
+  }
+
+  /* ---------------- Init ---------------- */
+  renderInspector(selected, false);
+  placeIndicatorNow();
+  drawReadout(0);
+  window.addEventListener("resize", placeIndicatorNow);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(placeIndicatorNow);
+
+  // Test hook (read-only): lets automated checks inspect the spring.
+  window.__inspector = { get x() { return drawer.x; }, get v() { return drawer.v; }, get target() { return drawer.target; }, get mode() { return mode; }, get reversals() { return reversals; } };
+})();
+</script>
+</body>
+</html>

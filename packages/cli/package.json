@@ -1,0 +1,64 @@
+{
+  "name": "deepvocab",
+  "version": "2.0.0",
+  "description": "Interactive craft levers for AI coding & image agents — CLI + MCP server (official TypeScript SDK v2, stdio & Streamable HTTP) across 3D, UI, game feel, motion, and audio.",
+  "keywords": [
+    "3d-graphics",
+    "agent-skills",
+    "ai-agents",
+    "claude-code",
+    "codex",
+    "cursor",
+    "deepvocab",
+    "game-feel",
+    "gemini-cli",
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "opencode",
+    "pbr",
+    "prompt-engineering",
+    "typography",
+    "ui-design",
+    "vscode",
+    "windsurf"
+  ],
+  "homepage": "https://mikasawa.github.io/deepvocab/",
+  "bugs": {
+    "url": "https://github.com/mikasawa/deepvocab/issues"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mikasawa/deepvocab.git",
+    "directory": "packages/cli"
+  },
+  "bin": {
+    "deepvocab": "./dist/deepvocab.mjs"
+  },
+  "files": [
+    "dist/deepvocab.mjs",
+    "vocab.json",
+    "SKILL.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "type": "module",
+  "scripts": {
+    "build": "vp pack && node ../../scripts/sync-cli-assets.mjs",
+    "prepack": "pnpm run build"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/node": "^2.1.3",
+    "@modelcontextprotocol/server": "^2.6.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@deepvocab/core": "workspace:*",
+    "@modelcontextprotocol/client": "^2.6.0"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "mcpName": "io.github.mikasawa/deepvocab"
+}

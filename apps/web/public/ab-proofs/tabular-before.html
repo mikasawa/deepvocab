@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Treasury Telemetry · Settlement Liquidity</title>
+<style>
+  :root{
+    --bg:#f6f6f3; --surface:#ffffff; --ink:#111214; --ink-2:#4a4d55; --ink-3:#83868e;
+    --line:#e6e5e0; --line-2:#efeee9; --accent:#1f5eff; --pos:#0f7a4a; --neg:#c0322b; --warn:#a86a00;
+    --pos-bg:#e8f4ee; --neg-bg:#fbeceb; --warn-bg:#fbf3e2;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Inter", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    --r:10px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--sans);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+  .page{max-width:1280px;margin:0 auto;padding:28px 40px 24px;min-height:720px;display:flex;flex-direction:column;gap:22px}
+
+  /* Masthead */
+  .meta{display:flex;align-items:center;gap:10px;font:500 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+  .live{display:inline-flex;align-items:center;gap:6px;color:var(--pos)}
+  .dot{width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 0 0 currentColor;animation:pulse 1.8s ease-out infinite}
+  .paused .live{color:var(--ink-3)} .paused .dot{animation:none}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(15,122,74,.45)}100%{box-shadow:0 0 0 7px rgba(15,122,74,0)}}
+  .sep{width:1px;height:10px;background:var(--line)}
+
+  header.top{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:48px;align-items:end}
+  h1{margin:12px 0 10px;font-weight:650;font-size:38px;line-height:1.08;letter-spacing:-.025em;max-width:16ch;text-wrap:balance}
+  .lede{margin:0;max-width:58ch;color:var(--ink-2);font-size:14.5px;text-wrap:pretty}
+
+  .balance{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 20px 16px;box-shadow:0 1px 0 rgba(17,18,20,.03),0 8px 24px -16px rgba(17,18,20,.18)}
+  .balance-label{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--ink-3);font-weight:500}
+  .balance-value{margin:6px 0 2px;font:600 34px/1.1 var(--mono);letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .balance-value .cents{color:var(--ink-3)}
+  .balance-delta{font:500 12px/1.4 var(--mono);font-variant-numeric:tabular-nums}
+  .toolbar{display:flex;gap:6px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line-2)}
+  .btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;min-width:32px;padding:0 10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;font:500 12.5px/1 var(--sans);cursor:pointer;transition:background .15s,border-color .15s,color .15s,transform .1s}
+  .btn:hover{background:#f3f3f0;border-color:#d9d8d2}
+  .btn:active{transform:scale(.97)}
+  .btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .btn svg{width:15px;height:15px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .btn.icon{padding:0;width:32px}
+  .btn[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+  .btn.danger{margin-left:auto;color:var(--neg)}
+  .btn.danger:hover{background:var(--neg-bg);border-color:#f0c9c6}
+  .btn.danger.confirm{background:var(--neg);border-color:var(--neg);color:#fff}
+  .spin svg{animation:spin .6s linear}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* Table */
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .panel-head{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;border-bottom:1px solid var(--line)}
+  .panel-head h2{margin:0;font-size:14px;font-weight:600;letter-spacing:-.005em}
+  .panel-head .meta{font-size:10.5px}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  th,td{padding:0 20px;height:46px;text-align:right;white-space:nowrap}
+  th:first-child,td:first-child{text-align:left}
+  th:last-child,td:last-child{text-align:left;width:150px}
+  thead th{height:36px;font:500 10.5px/1 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3);background:#fbfbf9;border-bottom:1px solid var(--line)}
+  tbody tr+tr td{border-top:1px solid var(--line-2)}
+  tbody tr:hover td{background:#fafaf8}
+  td{font:500 13.5px/1 var(--mono);color:var(--ink)}
+  td.region{font:500 14px/1.2 var(--sans)}
+  td.region small{display:block;margin-top:3px;font:400 11px/1 var(--mono);color:var(--ink-3);letter-spacing:.02em}
+  .num{display:inline-block;min-width:9ch;transition:color .5s}
+  .flash-up{color:var(--pos)} .flash-dn{color:var(--neg)}
+  .delta.pos{color:var(--pos)} .delta.neg{color:var(--neg)}
+  .p95{display:inline-flex;align-items:center;gap:10px;justify-content:flex-end}
+  .bar{width:56px;height:4px;border-radius:2px;background:var(--line-2);overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--ink-2);border-radius:2px;transition:width .55s cubic-bezier(.2,.8,.2,1),background .3s}
+  .pill{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px;border-radius:999px;font:500 11.5px/1 var(--sans)}
+  .pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+  .pill.ok{color:var(--pos);background:var(--pos-bg)}
+  .pill.warn{color:var(--warn);background:var(--warn-bg)}
+  .pill.bad{color:var(--neg);background:var(--neg-bg)}
+
+  footer{display:flex;justify-content:space-between;color:var(--ink-3);font:400 11px/1 var(--mono);letter-spacing:.03em}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,12px);opacity:0;background:var(--ink);color:#fff;font:500 12.5px/1 var(--sans);padding:10px 14px;border-radius:8px;transition:opacity .2s,transform .2s;pointer-events:none}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  @media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="page" id="page">
+  <header class="top">
+    <div>
+      <div class="meta">
+        <span class="live"><span class="dot"></span><span id="liveLabel">Live</span></span>
+        <span class="sep"></span><span>Treasury · Settlement</span>
+        <span class="sep"></span><span id="clock">--:--:-- UTC</span>
+      </div>
+      <h1>Real-time settlement liquidity across global clusters</h1>
+      <p class="lede">Consolidated cash position and routing health for every settlement cluster. Figures stream from ledger snapshots every 600&nbsp;ms; latency and throughput reflect the trailing 60-second window.</p>
+    </div>
+
+    <section class="balance" aria-labelledby="balLbl">
+      <div class="balance-label"><span id="balLbl">Total settled balance</span><span class="balance-delta" id="balDelta">+$0.00 today</span></div>
+      <div class="balance-value" id="balance" aria-live="off">$14,829,410<span class="cents">.82</span></div>
+      <div class="toolbar" role="toolbar" aria-label="Snapshot actions">
+        <button class="btn icon" id="btnRefresh" title="Refresh" aria-label="Refresh">
+          <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+        </button>
+        <button class="btn" id="btnPause" aria-pressed="false" title="Pause live updates">
+          <svg viewBox="0 0 24 24" id="pauseIcon"><path d="M9 5v14M15 5v14"/></svg><span id="pauseText">Pause live</span>
+        </button>
+        <button class="btn" id="btnExport" title="Export CSV">
+          <svg viewBox="0 0 24 24"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>Export CSV
+        </button>
+        <button class="btn icon danger" id="btnDelete" title="Delete snapshot" aria-label="Delete snapshot">
+          <svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4h6v3"/></svg>
+        </button>
+      </div>
+    </section>
+  </header>
+
+  <section class="panel" aria-labelledby="tblTitle">
+    <div class="panel-head">
+      <h2 id="tblTitle">Cluster telemetry</h2>
+      <div class="meta"><span>6 regions</span><span class="sep"></span><span>Snapshot <span id="snapId">#48213</span></span></div>
+    </div>
+    <table>
+      <thead><tr>
+        <th scope="col">Region</th><th scope="col">Volume USD</th><th scope="col">Throughput req/s</th>
+        <th scope="col">P95 ms</th><th scope="col">24h Δ %</th><th scope="col">Status</th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </section>
+
+  <footer><span>Source: ledger-core v8 · USD consolidated at mid-market</span><span id="tick">tick 0 · 600 ms</span></footer>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  "use strict";
+  const TICK = 600;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const $ = (id) => document.getElementById(id);
+
+  const usd0 = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+  const int = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+
+  const regions = [
+    { name: "North America East", code: "us-east-1 · NYC", vol: 4218930, rps: 18420, p95: 42, d: 3.42 },
+    { name: "Europe West",        code: "eu-west-2 · LDN", vol: 3392105, rps: 14310, p95: 48, d: 1.87 },
+    { name: "Asia Pacific",       code: "ap-ne-1 · TYO",   vol: 2874410, rps: 12960, p95: 61, d: -0.64 },
+    { name: "Singapore Hub",      code: "ap-se-1 · SIN",   vol: 1986240, rps: 9870,  p95: 74, d: 2.11 },
+    { name: "South America",      code: "sa-east-1 · GRU", vol: 1204785, rps: 5140,  p95: 118, d: -2.35 },
+    { name: "Middle East",        code: "me-central-1 · DXB", vol: 1152940, rps: 4380, p95: 166, d: 0.92 },
+  ];
+  // display state for tweening
+  regions.forEach(r => { r.base = { ...r }; r.shown = { vol: r.vol, rps: r.rps, p95: r.p95, d: r.d }; r.from = { ...r.shown }; });
+
+  const tbody = $("rows");
+  tbody.innerHTML = regions.map((r, i) => `
+    <tr>
+      <td class="region">${r.name}<small>${r.code}</small></td>
+      <td><span class="num" data-k="vol" data-i="${i}"></span></td>
+      <td><span class="num" data-k="rps" data-i="${i}"></span></td>
+      <td><span class="p95"><span class="num" style="min-width:4ch" data-k="p95" data-i="${i}"></span><span class="bar"><i data-bar="${i}"></i></span></span></td>
+      <td><span class="num delta" style="min-width:7ch" data-k="d" data-i="${i}"></span></td>
+      <td><span class="pill" data-st="${i}"></span></td>
+    </tr>`).join("");
+  const cells = [...tbody.querySelectorAll(".num")];
+  const bars = [...tbody.querySelectorAll("[data-bar]")];
+  const pills = [...tbody.querySelectorAll("[data-st]")];
+
+  const fmt = {
+    vol: v => "$" + usd0.format(v),
+    rps: v => int.format(v),
+    p95: v => String(Math.round(v)),
+    d: v => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(2) + "%",
+  };
+  const status = p => p < 90 ? ["ok", "Healthy"] : p < 140 ? ["warn", "Degraded"] : ["bad", "Congested"];
+
+  // Balance
+  const OPEN = 14829410.82;
+  let bal = OPEN, balShown = bal, balFrom = bal;
+  const balEl = $("balance"), balDeltaEl = $("balDelta");
+  const money = v => {
+    const s = v.toFixed(2).split(".");
+    return "$" + Number(s[0]).toLocaleString("en-US") + '<span class="cents">.' + s[1] + "</span>";
+  };
+
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
+
+  function step(scale = 1) {
+    // balance: net settlement flow, slight positive drift
+    bal += (rnd(-1800, 3200) + gauss() * 900) * scale;
+    regions.forEach(r => {
+      r.from = { ...r.shown };
+      const b = r.base;
+      // mean-reverting random walks
+      r.vol += (b.vol - r.vol) * 0.02 + gauss() * b.vol * 0.0016 * scale + b.vol * 0.0004;
+      r.rps = Math.max(100, r.rps + (b.rps - r.rps) * 0.15 + gauss() * b.rps * 0.035 * scale);
+      r.p95 = Math.max(12, r.p95 + (b.p95 - r.p95) * 0.2 + gauss() * b.p95 * 0.09 * scale);
+      r.d = r.d + (b.d - r.d) * 0.05 + gauss() * 0.05 * scale;
+    });
+    balFrom = balShown;
+    t0 = performance.now();
+    tickN++;
+    $("tick").textContent = `tick ${tickN} · ${TICK} ms`;
+    flash();
+  }
+
+  function flash() {
+    cells.forEach(el => {
+      const r = regions[+el.dataset.i], k = el.dataset.k;
+      if (k === "d") return;
+      const diff = r[k] - r.from[k];
+      const good = k === "p95" ? diff < 0 : diff > 0;
+      el.classList.remove("flash-up", "flash-dn");
+      if (Math.abs(diff) > 1e-6) el.classList.add(good ? "flash-up" : "flash-dn");
+    });
+    clearTimeout(flash.t);
+    flash.t = setTimeout(() => cells.forEach(el => el.classList.remove("flash-up", "flash-dn")), 380);
+    kickRender();
+  }
+
+  let t0 = performance.now(), tickN = 0, rafId = 0;
+  const ease = t => 1 - Math.pow(1 - t, 3);
+  function kickRender() { if (!rafId && !document.hidden) rafId = requestAnimationFrame(render); }
+
+  function render(now) {
+    rafId = 0;
+    const raw = reduce ? 1 : Math.min(1, Math.max(0, (now - t0) / (TICK * 0.85)));
+    const p = ease(raw);
+    regions.forEach(r => { for (const k of ["vol", "rps", "p95", "d"]) r.shown[k] = r.from[k] + (r[k] - r.from[k]) * p; });
+    balShown = balFrom + (bal - balFrom) * p;
+
+    cells.forEach(el => {
+      const r = regions[+el.dataset.i], k = el.dataset.k, v = r.shown[k];
+      const txt = fmt[k](v);
+      if (el.textContent !== txt) el.textContent = txt;
+      if (k === "d") { el.classList.toggle("pos", v >= 0); el.classList.toggle("neg", v < 0); }
+    });
+    regions.forEach((r, i) => {
+      bars[i].style.width = Math.min(100, r.p95 / 200 * 100) + "%";
+      const [cls, label] = status(r.p95);
+      bars[i].style.background = cls === "ok" ? "var(--ink-2)" : cls === "warn" ? "var(--warn)" : "var(--neg)";
+      if (pills[i].dataset.c !== cls) { pills[i].className = "pill " + cls; pills[i].textContent = label; pills[i].dataset.c = cls; }
+    });
+    const html = money(balShown);
+    if (balEl.innerHTML !== html) balEl.innerHTML = html;
+    const dd = balShown - OPEN;
+    balDeltaEl.textContent = (dd >= 0 ? "+$" : "−$") + Math.abs(dd).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " today";
+    balDeltaEl.style.color = dd >= 0 ? "var(--pos)" : "var(--neg)";
+    if (raw < 1 && !document.hidden) rafId = requestAnimationFrame(render);
+  }
+
+  // Clock
+  const clock = () => { if (!document.hidden) $("clock").textContent = new Date().toISOString().slice(11, 19) + " UTC"; };
+  clock(); setInterval(clock, 1000);
+
+  // Live loop
+  let paused = false, timer = setInterval(() => { if (!paused && !document.hidden) step(); }, TICK);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { cancelAnimationFrame(rafId); rafId = 0; }
+    else { clock(); kickRender(); }
+  });
+  kickRender();
+
+  // Toast
+  const toast = msg => { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 1800); };
+
+  // Toolbar
+  $("btnRefresh").addEventListener("click", e => {
+    const b = e.currentTarget; b.classList.remove("spin"); void b.offsetWidth; b.classList.add("spin");
+    step(2.5); toast("Snapshot refreshed");
+  });
+
+  $("btnPause").addEventListener("click", e => {
+    paused = !paused;
+    const b = e.currentTarget;
+    b.setAttribute("aria-pressed", String(paused));
+    $("pauseText").textContent = paused ? "Resume live" : "Pause live";
+    b.title = paused ? "Resume live updates" : "Pause live updates";
+    $("pauseIcon").innerHTML = paused ? '<path d="M7 5l12 7-12 7z"/>' : '<path d="M9 5v14M15 5v14"/>';
+    $("page").classList.toggle("paused", paused);
+    $("liveLabel").textContent = paused ? "Paused" : "Live";
+    if (paused) clearInterval(timer); else timer = setInterval(() => step(), TICK);
+  });
+
+  $("btnExport").addEventListener("click", () => {
+    const head = ["Region", "Code", "Volume USD", "Throughput req/s", "P95 ms", "24h Delta %", "Status"];
+    const lines = [head.join(",")].concat(regions.map(r =>
+      [r.name, r.code, r.vol.toFixed(2), Math.round(r.rps), Math.round(r.p95), r.d.toFixed(2), status(r.p95)[1]]
+        .map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")));
+    lines.push(`"Total balance","","${bal.toFixed(2)}","","","",""`);
+    const url = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" }));
+    const a = Object.assign(document.createElement("a"), { href: url, download: `treasury-snapshot-${$("snapId").textContent.slice(1)}.csv` });
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast("CSV exported");
+  });
+
+  // Two-step destructive confirm
+  const del = $("btnDelete");
+  let armed = null;
+  const disarm = () => { clearTimeout(armed); armed = null; del.classList.remove("confirm", "icon"); del.classList.add("icon");
+    del.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4h6v3"/></svg>';
+    del.setAttribute("aria-label", "Delete snapshot"); };
+  del.addEventListener("click", () => {
+    if (!armed) {
+      del.classList.add("confirm"); del.classList.remove("icon"); del.textContent = "Confirm delete";
+      del.setAttribute("aria-label", "Confirm delete snapshot");
+      armed = setTimeout(disarm, 3000);
+      return;
+    }
+    disarm();
+    const id = $("snapId"); id.textContent = "#" + (parseInt(id.textContent.slice(1), 10) + 1);
+    toast("Snapshot deleted · new baseline captured");
+  });
+  del.addEventListener("blur", () => { if (armed) disarm(); });
+})();
+</script>
+</body>
+</html>

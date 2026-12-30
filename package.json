@@ -1,0 +1,42 @@
+{
+  "name": "deepvocab-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "description": "DeepVocab: an interactive dictionary of craft words for 3D, interfaces, game feel, motion and sound.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vp -C apps/web dev",
+    "gen:agent": "node scripts/generate-agent-assets.ts",
+    "build:cli": "pnpm --filter deepvocab build",
+    "build:web": "vp -C apps/web build && node scripts/generate-share-pages.ts",
+    "build": "pnpm run gen:agent && pnpm run build:cli && pnpm run build:web",
+    "share:cards": "node scripts/render-share-cards.mjs",
+    "preview": "vp -C apps/web preview",
+    "check": "vp check",
+    "check:fix": "vp check --fix",
+    "fmt": "vp fmt",
+    "lint": "vp lint",
+    "test": "vp test run",
+    "test:watch": "vp test watch",
+    "typecheck": "vp check --no-fmt --no-lint",
+    "prepare": "vp config"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "~7.0.2",
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.29.0",
+      "onFail": "download"
+    }
+  },
+  "packageManager": "pnpm@12.29.0"
+}

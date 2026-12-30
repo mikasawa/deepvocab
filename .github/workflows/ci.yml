@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Build, Check & Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build workspace (agent assets, CLI/MCP, static web atlas)
+        run: pnpm run build
+
+      - name: Format, lint, and type-check
+        run: pnpm exec vp check
+
+      - name: Run Vitest suite
+        run: pnpm exec vp test run
+
+      - name: Verify npm package tarball contents
+        run: pnpm --filter deepvocab pack --dry-run

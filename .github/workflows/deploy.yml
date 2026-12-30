@@ -1,0 +1,61 @@
+name: Deploy DeepVocab to GitHub Pages
+
+# Needs Settings > Pages > Source set to “GitHub Actions” once, by hand: the workflow's own token
+# may not switch Pages on. See “Publishing” in CONTRIBUTING.md.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      DEEPVOCAB_BASE_PATH: /deepvocab/
+      DEEPVOCAB_BASE_URL: https://mikasawa.github.io/deepvocab
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate agent assets for GitHub Pages URL
+        run: node scripts/generate-agent-assets.ts --out apps/web/public --base-url "$DEEPVOCAB_BASE_URL"
+
+      - name: Build CLI bundle, verify monorepo, and build static web app
+        run: pnpm run build:cli && pnpm exec vp check && pnpm exec vp test run && pnpm run build:web
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: apps/web/dist
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

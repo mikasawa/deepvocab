@@ -1,0 +1,55 @@
+/* The atlas around its pages: the shelf beside them, the footer, the index of complaints. */
+@import './shelf.css';
+@import './word.css';
+@import './pages.css';
+
+#root {
+  min-width: 0;
+}
+
+/* Kept from sight, not from a screen reader. */
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* ───────── footer */
+.foot {
+  max-width: calc(2200px - 2 * var(--side));
+  margin: 36px var(--side) 0;
+  padding: 16px 0 24px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  border-top: 1px solid var(--hair);
+}
+.foot :is(a, button) {
+  font-weight: 650;
+  text-decoration: underline;
+  text-decoration-color: var(--hair-2);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+@media (hover: hover) {
+  .foot :is(a, button):hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+/* ───────── a phone shows the list or a word, never both */
+@media (max-width: 860px), (max-height: 500px) {
+  #root {
+    order: 1;
+  }
+  [data-view='word'] :is(.shelf-ask, .shelf-ways, .shelf-list) {
+    display: none;
+  }
+  .shelf-ways {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+}
