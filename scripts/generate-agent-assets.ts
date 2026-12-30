@@ -376,11 +376,10 @@ function buildSkill(
     'SKILL.md': `---
 name: deepvocab
 description: >-
-  Finds the exact word for what looks, feels or sounds wrong in 3D, images, video, interfaces,
-  animation, games and audio, with the numbers to use and the mistake to avoid. Use when the user
-  describes a flaw without knowing its cause, such as "looks plastic", "too flat", "feels floaty",
-  "make it pop", "the counter jitters", "users keep entering it wrong" or "the music drowns out the
-  voice", or asks for "more realistic" or "more polished", in code or in an image or video prompt.
+  Use when something looks, feels or sounds wrong and the user cannot say why: "looks plastic",
+  "too flat", "feels floaty", "make it pop", "make it more realistic", "it jitters", "the menu keeps
+  closing on me", "I can't find anything here", "users keep entering it wrong", "the music drowns out
+  the voice". For 3D, images, video, interfaces, animation, games and audio, in code and in prompts.
   Not for routine features or bugs whose cause is already known.
 ---
 
