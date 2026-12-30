@@ -413,6 +413,10 @@ describe('MCP Skills Extension (SEP-2640)', () => {
       const file = await skills.read(entry);
       expect(file.verified).toBe(true);
       expect(file.text).toContain('## Find the word');
+
+      // The way an agent goes on from there: open a file the skill links to.
+      const sound = await client.readResource({ uri: 'skill://deepvocab/references/sound.md' });
+      expect(JSON.stringify(sound.contents)).toContain('## Sidechain Ducking');
     });
   });
 });
@@ -432,10 +436,15 @@ describe('where SKILL.md comes from', () => {
   it('is our own package or the file beside the bundle', () => {
     const npm = layout({ 'package.json': '{"name":"deepvocab"}', 'SKILL.md': OURS });
     expect(findSkillFiles(path.join(npm, 'dist'))).toEqual({ 'SKILL.md': OURS });
-    const whole = layout({ 'SKILL.md': OURS, 'references/sound.md': '# Sound' });
-    expect(findSkillFiles(whole)).toEqual({ 'SKILL.md': OURS, 'references/sound.md': '# Sound' });
     const download = layout({ 'SKILL.md': OURS });
     expect(findSkillFiles(download)).toEqual({ 'SKILL.md': OURS });
+  });
+
+  it('comes with every file it links to, or not at all', () => {
+    const LINKED = `${OURS}\n[Sound](references/sound.md)`;
+    const whole = layout({ 'SKILL.md': LINKED, 'references/sound.md': '# Sound' });
+    expect(findSkillFiles(whole)).toEqual({ 'SKILL.md': LINKED, 'references/sound.md': '# Sound' });
+    expect(findSkillFiles(layout({ 'SKILL.md': LINKED }))).toBeNull();
   });
 
   it('is never the skill of the project the bundle was dropped into', () => {

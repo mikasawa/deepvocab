@@ -334,7 +334,7 @@ const BROAD_COMPLAINTS: readonly { says: string; look: readonly (readonly [strin
       says: '“sounds muddy”',
       look: [
         ['music covers the voice', 'sidechain-ducking'],
-        ['reverb smears everything', 'worldizing'],
+        ['a radio or band inside the scene got muddy when reverb was added', 'worldizing'],
       ],
     },
   ];
@@ -392,7 +392,7 @@ The user sees that something is wrong and has no word for it. Find the word, fix
 2. Find the complaint in the lists below. Match the meaning, because people say it in their own words. Take one word for each separate complaint. If nothing fits, solve it without this skill.
 3. Open the file linked above that word and read its entry.
    - **Code** is for code, shaders, CSS and audio. The numbers are starting points; values the project already uses come first.
-   - **Prompt** is for an image or video model. Fit it to the user's scene and keep the rest of their prompt.
+   - **Prompt** is for an image or video model. Fit it to the user's scene and keep the rest of their prompt. Words that a picture cannot show have none.
    - **Right** is what it looks like when it works. **Avoid** is the usual mistake.
 4. Change only what the complaint is about, then compare before and after with **Right** and **Avoid**.
 5. In your answer, name the word in English, whatever language you are speaking, so the user can ask for it next time. If they want to see what it means, link its page.
@@ -431,9 +431,15 @@ ${g.terms
   return files;
 }
 
-/** Writes the skill into `dir`. Old reference files go first, so a renamed one does not stay behind. */
+/**
+ * Writes the skill into `dir`. In our own two folders the old reference files go first, so a renamed
+ * one does not stay behind. A folder given with `--out` may hold other people's files: nothing there
+ * is deleted.
+ */
 function writeSkill(dir: string, files: Record<string, string>): void {
-  rmSync(path.join(dir, 'references'), { recursive: true, force: true });
+  if (dir === WEB_PUBLIC || dir === REPO_SKILL) {
+    rmSync(path.join(dir, 'references'), { recursive: true, force: true });
+  }
   mkdirSync(path.join(dir, 'references'), { recursive: true });
   for (const [file, text] of Object.entries(files)) writeFileSync(path.join(dir, file), text);
 }
@@ -541,9 +547,11 @@ async function main(): Promise<void> {
 
   mkdirSync(options.outDir, { recursive: true });
   writeFileSync(vocabPath, `${JSON.stringify(vocab)}\n`);
-  const skill = buildSkill(body, options.baseUrl, data.oneLine);
-  writeSkill(options.outDir, skill);
-  if (options.outDir === WEB_PUBLIC) writeSkill(REPO_SKILL, skill);
+  writeSkill(options.outDir, buildSkill(body, options.baseUrl, data.oneLine));
+  // People install this copy from the repository, so it links the public site whatever is deployed.
+  if (options.outDir === WEB_PUBLIC) {
+    writeSkill(REPO_SKILL, buildSkill(body, data.defaultBaseUrl, data.oneLine));
+  }
   writeFileSync(
     path.join(options.outDir, 'llms.txt'),
     buildLlmsTxt(body, options.baseUrl, data.oneLine),

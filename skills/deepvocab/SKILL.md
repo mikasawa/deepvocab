@@ -17,7 +17,7 @@ The user sees that something is wrong and has no word for it. Find the word, fix
 2. Find the complaint in the lists below. Match the meaning, because people say it in their own words. Take one word for each separate complaint. If nothing fits, solve it without this skill.
 3. Open the file linked above that word and read its entry.
    - **Code** is for code, shaders, CSS and audio. The numbers are starting points; values the project already uses come first.
-   - **Prompt** is for an image or video model. Fit it to the user's scene and keep the rest of their prompt.
+   - **Prompt** is for an image or video model. Fit it to the user's scene and keep the rest of their prompt. Words that a picture cannot show have none.
    - **Right** is what it looks like when it works. **Avoid** is the usual mistake.
 4. Change only what the complaint is about, then compare before and after with **Right** and **Avoid**.
 5. In your answer, name the word in English, whatever language you are speaking, so the user can ask for it next time. If they want to see what it means, link its page.
@@ -30,7 +30,7 @@ These can mean several things. Pick by what you see.
 - “too flat”: both sides of the subject are equally bright → Negative Fill; the subject melts into a dark background → Rim Light; creases and corners do not darken → GTAO Ambient Occlusion; cards and panels all sit on one level → Tonal Layering
 - “feels floaty”: hits have no weight → Hitstop; jumps at an edge do not register → Coyote Time; things glide on a timer → Spring-Damper Physics; an object hovers above the floor → Contact Shadows
 - “looks cluttered”, “looks like a template”: everything is equally loud → Visual Hierarchy; boxes and borders everywhere → Tonal Layering; too many badges and colors → Dark Cockpit
-- “sounds muddy”: music covers the voice → Sidechain Ducking; reverb smears everything → Worldizing
+- “sounds muddy”: music covers the voice → Sidechain Ducking; a radio or band inside the scene got muddy when reverb was added → Worldizing
 
 ## Find the word
 
