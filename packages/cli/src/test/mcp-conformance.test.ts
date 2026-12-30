@@ -36,7 +36,7 @@ import {
   startMcpHttpServer,
   type RunningMcpHttpServer,
 } from '../mcp/server';
-import { findSkillMarkdown, loadDeepVocabSkills } from '../mcp/skills';
+import { findSkillFiles, loadDeepVocabSkills } from '../mcp/skills';
 import type { LoadedDataset } from '../types';
 
 const ROOT = path.resolve(import.meta.dirname, '../../../..');
@@ -412,7 +412,7 @@ describe('MCP Skills Extension (SEP-2640)', () => {
 
       const file = await skills.read(entry);
       expect(file.verified).toBe(true);
-      expect(file.text).toContain('Craft Precision Protocol');
+      expect(file.text).toContain('## Find the word');
     });
   });
 });
@@ -431,9 +431,11 @@ describe('where SKILL.md comes from', () => {
 
   it('is our own package or the file beside the bundle', () => {
     const npm = layout({ 'package.json': '{"name":"deepvocab"}', 'SKILL.md': OURS });
-    expect(findSkillMarkdown(path.join(npm, 'dist'))).toBe(OURS);
+    expect(findSkillFiles(path.join(npm, 'dist'))).toEqual({ 'SKILL.md': OURS });
+    const whole = layout({ 'SKILL.md': OURS, 'references/sound.md': '# Sound' });
+    expect(findSkillFiles(whole)).toEqual({ 'SKILL.md': OURS, 'references/sound.md': '# Sound' });
     const download = layout({ 'SKILL.md': OURS });
-    expect(findSkillMarkdown(download)).toBe(OURS);
+    expect(findSkillFiles(download)).toEqual({ 'SKILL.md': OURS });
   });
 
   it('is never the skill of the project the bundle was dropped into', () => {
@@ -444,11 +446,11 @@ describe('where SKILL.md comes from', () => {
       'tools/bin/readme.txt': '',
     });
     for (const here of ['', 'tools', 'tools/bin']) {
-      expect(findSkillMarkdown(path.join(project, here)), here).toBeNull();
+      expect(findSkillFiles(path.join(project, here)), here).toBeNull();
     }
     // Even one with our name does not count when it only sits somewhere above.
     const above = layout({ 'package.json': '{"name":"their-app"}', 'SKILL.md': OURS });
-    expect(findSkillMarkdown(path.join(above, 'tools'))).toBeNull();
+    expect(findSkillFiles(path.join(above, 'tools'))).toBeNull();
   });
 });
 

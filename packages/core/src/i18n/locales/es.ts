@@ -927,7 +927,7 @@ export const localePack: LocalePack = {
         naive:
           'Icono centrado con flexbox por su viewBox: el triángulo de play se cae a la izquierda y la flecha se pega al texto.',
         craft:
-          'Triángulo desplazado ~8 % a la derecha, separación icono-texto afinada por glifo y compensación integrada en el componente.',
+          'Triángulo desplazado ~1/6 de su ancho a la derecha, separación icono-texto afinada por glifo y compensación integrada en el componente.',
       },
       insteadOf: [
         'los botones se ven descentrados',

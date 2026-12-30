@@ -25,10 +25,12 @@ coverage
 # Generated CLI/npm package artifacts (built via `pnpm run build:cli` / `pnpm run gen:agent`)
 packages/cli/vocab.json
 packages/cli/SKILL.md
+packages/cli/references/
 packages/cli/LICENSE
 packages/cli/*.tgz
 apps/web/public/agents/deepvocab.mjs
 apps/web/public/SKILL.md
+apps/web/public/references/
 apps/web/public/llms.txt
 
 # Editor

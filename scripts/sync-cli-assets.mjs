@@ -2,9 +2,9 @@
 /**
  * Distributes the built zero-dependency CLI/MCP executable (`packages/cli/dist/deepvocab.mjs`)
  * to `apps/web/public/agents/deepvocab.mjs` and bundles the generated offline dataset
- * (`vocab.json`, `SKILL.md`, `LICENSE`) inside `packages/cli/` for npm publishing.
+ * (`vocab.json`, `SKILL.md` with `references/`, `LICENSE`) inside `packages/cli/` for npm publishing.
  */
-import { chmodSync, copyFileSync, existsSync, mkdirSync } from 'node:fs';
+import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -41,6 +41,9 @@ for (const [src, dest] of [
   copyFileSync(src, dest);
   chmodSync(dest, 0o644);
 }
+
+rmSync(path.join(CLI_DIR, 'references'), { recursive: true, force: true });
+cpSync(path.join(WEB_PUBLIC, 'references'), path.join(CLI_DIR, 'references'), { recursive: true });
 
 process.stdout.write(
   `deepvocab: synced CLI binary → apps/web/public/agents/deepvocab.mjs & packages/cli\n`,

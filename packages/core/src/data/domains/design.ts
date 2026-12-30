@@ -253,7 +253,7 @@ export const DESIGN_DOMAIN: DomainDefinition = {
         naive:
           'Icon centered with flexbox by its SVG viewBox; the play glyph drifts left, the chevron hugs the label.',
         craft:
-          'Triangle shifted right by ~8% of its width, icon-text gaps tuned per glyph, compensations baked into the icon component.',
+          'Triangle shifted right by about a sixth of its width, icon-text gaps tuned per glyph, compensations baked into the icon component.',
       },
       insteadOf: [
         'buttons look off-center',

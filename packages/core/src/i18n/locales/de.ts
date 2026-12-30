@@ -970,7 +970,7 @@ export const localePack: LocalePack = {
         naive:
           'Icon per Flexbox an seiner SVG-ViewBox zentriert; das Play-Dreieck kippt nach links, der Pfeil klebt am Text.',
         craft:
-          'Dreieck um ~8 % nach rechts gerückt, Icon-Text-Abstände pro Glyphe abgestimmt und direkt in der Komponente verankert.',
+          'Dreieck um ~1/6 der Breite nach rechts gerückt, Icon-Text-Abstände pro Glyphe abgestimmt und direkt in der Komponente verankert.',
       },
       insteadOf: [
         'Buttons wirken schief zentriert',

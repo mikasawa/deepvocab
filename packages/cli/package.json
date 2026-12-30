@@ -40,6 +40,7 @@
     "dist/deepvocab.mjs",
     "vocab.json",
     "SKILL.md",
+    "references",
     "README.md",
     "LICENSE"
   ],

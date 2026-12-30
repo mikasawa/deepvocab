@@ -10,6 +10,7 @@ import {
   copyFileSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   symlinkSync,
@@ -216,33 +217,39 @@ describe('generate-agent-assets', () => {
     expect(readFileSync(dataPath, 'utf8')).toBe(before);
   });
 
-  it('writes a self-contained SKILL.md with trigger-first frontmatter, zero install bloat, and every lever', () => {
-    const skill = readFileSync(path.join(outDir, 'SKILL.md'), 'utf8');
-    expect(skill).toMatch(/^---\nname: deepvocab\ndescription: >-\n[\s\S]+?\n---\n/);
-    expect(skill).toContain('## Execution protocol');
-    expect(skill).toContain('## Symptom → Fix-it Recipe router');
-    expect(skill).toContain('## Fix-it Recipes');
-    expect(skill).toContain(`## Craft Lever Reference (${ALL_TERMS.length} levers)`);
-    expect(skill).toContain('Pair craft mechanisms with concrete art direction');
-    expect(skill).toContain('3–6 lever budget');
-    expect(skill).toContain('Pitfall Gate');
-    expect(skill).toContain('Separate CODE vs IMAGE / VIDEO strictly');
-    expect(skill).not.toContain('npx');
-    // The command and MCP server are not released: the skill must not send an agent to them.
-    expect(skill).not.toMatch(/MCP|get_trigger_phrase|`deepvocab /);
-    // The copy people install from the repository is this same file.
-    const installed = path.join(ROOT, 'skills/deepvocab/SKILL.md');
-    expect(readFileSync(installed, 'utf8')).toBe(
-      skill.replaceAll('https://example.test', DEFAULT_PUBLIC_URL),
+  it('writes a skill that finds the word in SKILL.md and keeps the details in references/', () => {
+    const read = (file: string) => readFileSync(path.join(outDir, file), 'utf8');
+    const skill = read('SKILL.md');
+    const description = /^---\nname: deepvocab\ndescription: >-\n([\s\S]+?)\n---\n/.exec(
+      skill,
+    )?.[1];
+    expect(description).toBeDefined();
+    // The format allows 1,024 characters; the whole body loads on every use, so it stays small too.
+    expect(description?.length).toBeLessThan(1024);
+    expect(skill.length).toBeLessThan(16_000);
+
+    const files = [...skill.matchAll(/\]\((references\/[\w-]+\.md)\)/g)].map((m) => m[1] ?? '');
+    expect(files.map((f) => path.basename(f)).sort()).toEqual(
+      readdirSync(path.join(outDir, 'references')).sort(),
     );
-    // Must stay an executable agent skill — no human install manual or single-language leaks.
-    expect(skill).not.toContain('curl -fsSLO');
-    expect(skill).not.toContain('claude mcp add');
-    expect(skill).not.toMatch(/[А-Яа-яЁё]/);
-    for (const p of GUIDED_PATHS) expect(skill).toContain(`\`${p.id}\``);
+    const details = files.map(read).join('\n');
+    const plain = (text: string) => text.replace(/\s+/g, ' ').trim();
     for (const t of ALL_TERMS) {
-      expect(skill, t.id).toContain(`\`${t.id}\``);
-      expect(skill, `${t.id} trigger`).toContain(t.promptFragment.replace(/\s+/g, ' ').trim());
+      // Every complaint has to be findable, and every word has exactly one entry.
+      for (const said of t.insteadOf) expect(skill, t.id).toContain(plain(said));
+      expect(details.split(`\n## ${t.term}\n`), t.id).toHaveLength(2);
+      expect(details, t.id).toContain(`- **Code:** ${plain(t.promptFragment)}`);
+      if (t.imagePrompt) expect(details, t.id).toContain(`- **Prompt:** ${plain(t.imagePrompt)}`);
+      expect(details, t.id).toContain(`- **Avoid:** ${plain(t.pitfall)}`);
+    }
+    // The command and MCP server are not released: the skill must not send an agent to them.
+    expect(skill + details).not.toMatch(/npx|MCP|get_trigger_phrase|`deepvocab /);
+
+    // What people install from the repository is this same skill.
+    for (const file of ['SKILL.md', ...files]) {
+      expect(readFileSync(path.join(ROOT, 'skills/deepvocab', file), 'utf8'), file).toBe(
+        read(file).replaceAll('https://example.test', DEFAULT_PUBLIC_URL),
+      );
     }
   });
 

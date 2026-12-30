@@ -2,8 +2,8 @@
  * Generates the static "Use with your agent" assets from the live dataset:
  *
  *   apps/web/public/vocab.json — v2 dataset (CLI + MCP data source)
- *   apps/web/public/SKILL.md   — the agent skill, one link for any agent
- *   skills/deepvocab/SKILL.md  — the same file, where `npx skills add` looks for it
+ *   apps/web/public/SKILL.md   — the agent skill, with its files in `references/`
+ *   skills/deepvocab/          — the same skill, where `npx skills add` looks for it
  *   apps/web/public/llms.txt   — LLM-indexable site overview
  *
  * Zero dependencies — runs on plain Node 22.15+ / 24 (native type stripping):
@@ -14,7 +14,7 @@
  * previous `vocab.json` is kept. `SOURCE_DATE_EPOCH` (seconds) pins it explicitly.
  */
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { ROOT } from './core-loader.ts';
 import type { SharePage } from '../packages/core/src/data/share.ts';
@@ -85,7 +85,6 @@ interface Dataset {
   ) => Record<PresentationKind, number>;
   oneLine: (text: string) => string;
   sharePath: (page: SharePage) => string;
-  routeCoreTermIds: (path: Pick<GuidedPath, 'termIds' | 'coreTermIds'>, max?: number) => string[];
 }
 
 function termUrl(baseUrl: string, sharePath: Dataset['sharePath'], id: string): string {
@@ -241,124 +240,202 @@ function resolveGeneratedAt(vocabPath: string, contentHash: string): string {
   return new Date().toISOString();
 }
 
+/** The skill's reference files: which categories each one holds. A new category must be placed here. */
+const SKILL_FILES: readonly { file: string; title: string; categories: readonly string[] }[] = [
+  {
+    file: 'light-and-shadow',
+    title: 'Light and shadow',
+    categories: ['lighting-gi', 'shadows-occlusion', 'atmosphere-sky'],
+  },
+  {
+    file: 'materials-and-shape',
+    title: 'Materials, reflections and shape',
+    categories: ['pbr-materials', 'reflections', 'geometry-culling', 'water'],
+  },
+  {
+    file: 'camera-and-composition',
+    title: 'Camera and composition',
+    categories: ['post-camera', 'composition'],
+  },
+  {
+    file: 'interface-look',
+    title: 'Interface: layout, type and color',
+    categories: [
+      'layout-geometry',
+      'hierarchy-contrast',
+      'typography-rhythm',
+      'surfaces-color',
+      'interaction-systems',
+    ],
+  },
+  {
+    file: 'interface-structure',
+    title: 'Interface: structure, mistakes and states',
+    categories: ['structure-findability', 'mistake-proofing'],
+  },
+  {
+    file: 'motion',
+    title: 'Motion and character animation',
+    categories: ['physics-curves', 'interruptibility-input', 'character-animation'],
+  },
+  {
+    file: 'games',
+    title: 'Games: feel, spaces and rules',
+    categories: [
+      'controls-kinesthetics',
+      'impact-camera',
+      'world-building-kits',
+      'space-wayfinding',
+      'rules-fairness',
+    ],
+  },
+  { file: 'sound', title: 'Sound', categories: ['spatial-acoustics', 'mix-dynamics'] },
+];
+
+/** Complaints too broad for one word: what to look for, and the word it points to. */
+const BROAD_COMPLAINTS: readonly { says: string; look: readonly (readonly [string, string])[] }[] =
+  [
+    {
+      says: '“make it more realistic”, “looks CG”',
+      look: [
+        ['things do not sit on the ground', 'contact-shadows'],
+        ['every surface shines the same way', 'microfacet-roughness'],
+        ['corners are knife-sharp', 'bevel-edges'],
+        ['the light comes from nowhere', 'motivated-lighting'],
+      ],
+    },
+    {
+      says: '“too flat”',
+      look: [
+        ['both sides of the subject are equally bright', 'negative-fill'],
+        ['the subject melts into a dark background', 'rim-light'],
+        ['creases and corners do not darken', 'gtao'],
+        ['cards and panels all sit on one level', 'tonal-layering'],
+      ],
+    },
+    {
+      says: '“feels floaty”',
+      look: [
+        ['hits have no weight', 'hitstop'],
+        ['jumps at an edge do not register', 'coyote-time'],
+        ['things glide on a timer', 'spring-damper'],
+        ['an object hovers above the floor', 'contact-shadows'],
+      ],
+    },
+    {
+      says: '“looks cluttered”, “looks like a template”',
+      look: [
+        ['everything is equally loud', 'visual-hierarchy'],
+        ['boxes and borders everywhere', 'tonal-layering'],
+        ['too many badges and colors', 'dark-cockpit'],
+      ],
+    },
+    {
+      says: '“sounds muddy”',
+      look: [
+        ['music covers the voice', 'sidechain-ducking'],
+        ['reverb smears everything', 'worldizing'],
+      ],
+    },
+  ];
+
+/** The skill as files: a short `SKILL.md` to find the word, and one reference file per subject. */
 function buildSkill(
   vocab: VocabBody,
   baseUrl: string,
   oneLine: (text: string) => string,
-  routeCoreTermIds: Dataset['routeCoreTermIds'],
-): string {
-  const mdCell = (text: string) => oneLine(text).replace(/\|/g, '\\|');
-  const [budgetMin, budgetMax] = vocab.presentation.routePromptBudget;
-  const termById = new Map(vocab.terms.map((t) => [t.id, t]));
+): Record<string, string> {
+  const groups = SKILL_FILES.map((group) => ({
+    ...group,
+    terms: vocab.terms.filter((t) => group.categories.includes(t.categoryId)),
+  }));
+  const placed = groups.reduce((n, g) => n + g.terms.length, 0);
+  if (placed !== vocab.terms.length) {
+    const known = new Set(SKILL_FILES.flatMap((g) => g.categories));
+    const lost = vocab.terms.filter((t) => !known.has(t.categoryId)).map((t) => t.categoryId);
+    throw new Error(`SKILL_FILES has no single place for: ${[...new Set(lost)].join(', ')}`);
+  }
+  const nameOf = (id: string) => {
+    const term = vocab.terms.find((t) => t.id === id);
+    if (!term) throw new Error(`BROAD_COMPLAINTS names an unknown word: ${id}`);
+    return term.term;
+  };
 
-  const symptomRows = vocab.faults
-    .filter((f) => f.recommendedPathId !== null)
-    .map((f) => {
-      const levers = f.termIds
-        .map((id) => termById.get(id)?.term)
-        .filter((x): x is string => Boolean(x))
-        .join(', ');
-      return `| "${mdCell(f.phrase)}" | \`${f.recommendedPathId}\` | ${mdCell(levers)} |`;
-    });
-
-  const recipeBlocks = vocab.paths.map((p) => {
-    const coreIds = routeCoreTermIds(
-      { termIds: p.termIds, coreTermIds: p.coreTermIds ?? undefined },
-      budgetMax,
-    );
-    const coreNames = coreIds.map((id) => termById.get(id)?.term ?? id).join(' → ');
-    const optionalIds = p.termIds.filter((id) => !coreIds.includes(id));
-    const optionalNote = optionalIds.length
-      ? ` *(optional: ${optionalIds.map((id) => termById.get(id)?.term ?? id).join(', ')})*`
-      : '';
-    return [
-      `### \`${p.id}\` — ${oneLine(p.symptom ?? p.title)}`,
-      `- **Apply in order (${coreIds.length} core):** ${coreNames}${optionalNote}`,
-      ...(p.verification ? [`- **Verify:** ${oneLine(p.verification)}`] : []),
-    ].join('\n');
-  });
-
-  const domainTables = vocab.domains.map((d) => {
-    const rows = vocab.terms
-      .filter((t) => t.domainId === d.id)
-      .map((t) => {
-        const symptoms = t.insteadOf.slice(0, 2).join('; ');
-        return `| **${mdCell(t.term)}** (\`${t.id}\`) | ${mdCell(symptoms)} | ${mdCell(t.promptFragment)} | ${mdCell(t.pitfall)} |`;
-      });
-    return [
-      `### ${d.name} (\`${d.id}\`)`,
+  const index = groups.map((g) =>
+    [
+      `### [${g.title}](references/${g.file}.md)`,
       '',
-      '| Lever | Symptom | Exact trigger & mechanism | Pitfall — never do this |',
-      '| --- | --- | --- | --- |',
-      ...rows,
-    ].join('\n');
-  });
+      ...g.terms.map((t) => `- **${t.term}**: ${t.insteadOf.map(oneLine).join('; ')}`),
+    ].join('\n'),
+  );
+  const broad = BROAD_COMPLAINTS.map(
+    (c) => `- ${c.says}: ${c.look.map(([sign, id]) => `${sign} → ${nameOf(id)}`).join('; ')}`,
+  );
 
-  return `---
+  const files: Record<string, string> = {
+    'SKILL.md': `---
 name: deepvocab
 description: >-
-  Replace vague visual, 3D, UI, typography, motion, game-feel, and audio feedback with exact
-  physical, optical, perceptual, and acoustic craft mechanisms. Activate whenever the user says
-  something "looks plastic", "too flat", "too CG", "feels floaty", "looks like an AI template",
-  "dark mode feels harsh", "animations glitch", or "sounds muddy"; when building 3D scenes,
-  shaders, UI systems, interactive animations, game feel, or Web Audio from scratch; when
-  reviewing visual or interaction polish; or when writing image/video generation prompts.
+  Finds the exact word for what looks, feels or sounds wrong in 3D, images, video, interfaces,
+  animation, games and audio, with the numbers to use and the mistake to avoid. Use when the user
+  describes a flaw without knowing its cause, such as "looks plastic", "too flat", "feels floaty",
+  "make it pop", "the counter jitters", "users keep entering it wrong" or "the music drowns out the
+  voice", or asks for "more realistic" or "more polished", in code or in an image or video prompt.
+  Not for routine features or bugs whose cause is already known.
 ---
 
-# DeepVocab — Craft Precision Protocol
+# DeepVocab
 
-Never iterate with vague adjectives ("more realistic", "cleaner", "smoother", "more tactile").
-Diagnose the exact physical, optical, perceptual, or acoustic mechanism behind the flaw, apply a
-focused set of levers with real math or observable cues, and verify against each lever's failure
-mode before finishing.
+The user sees that something is wrong and has no word for it. Find the word, fix that one thing, and tell them what it is called.
 
-## Execution protocol
+1. Look at the work first if you can: the code, the picture, the running page. The same complaint can have different causes.
+2. Find the complaint in the lists below. Match the meaning, because people say it in their own words. Take one word for each separate complaint. If nothing fits, solve it without this skill.
+3. Open the file linked above that word and read its entry.
+   - **Code** is for code, shaders, CSS and audio. The numbers are starting points; values the project already uses come first.
+   - **Prompt** is for an image or video model. Fit it to the user's scene and keep the rest of their prompt.
+   - **Right** is what it looks like when it works. **Avoid** is the usual mistake.
+4. Change only what the complaint is about, then compare before and after with **Right** and **Avoid**.
+5. In your answer, name the word in English, whatever language you are speaking, so the user can ask for it next time. If they want to see what it means, link its page.
 
-1. **Diagnose before editing or prompting.** Map the complaint or brief to **1 surgical lever**
-   (single flaw) or **1 Fix-it Recipe** below (multi-layer flaw).
-2. **Pair craft mechanisms with concrete art direction.** DeepVocab supplies physical, optical,
-   perceptual, and acoustic mechanisms — never era, place, or worldbuilding lore. For scenes and
-   environments, pair **1 concrete paragraph of subject/era/material specifics** with **1 surgical
-   lever** or **1 Fix-it Recipe (${budgetMin}–${budgetMax} levers)**.
-3. **Enforce the ${budgetMin}–${budgetMax} lever budget.** Never dump 10+ techniques into one pass
-   or prompt — overstuffed instructions collapse into generic averages. Apply one focused round,
-   verify, then layer more only if a specific defect remains.
-4. **Separate CODE vs IMAGE / VIDEO strictly:**
-   - **Code, shaders, CSS, Web Audio:** Implement real physics, perceptual formulas, and explicit
-     numeric parameters from the lever's trigger. Never fake mechanisms with static gradients,
-     uniform grunge noise, or fixed non-interruptible timers.
-   - **Image / video prompts:** Describe only *observable* light, material behavior, optics, and
-     composition. Never leak shader math, CSS properties, or DSP jargon (\`GGX\`, \`F0\`, \`OKLCH\`,
-     \`BiquadFilter\`, \`r_inner\`) into visual generation prompts.
-5. **Run the Pitfall Gate before declaring done.** Check every applied lever against its pitfall
-   column below and inspect the Fix-it Recipe's **Verify** criterion on the same frame/state before
-   and after.
-6. **Keep canonical craft terms in English.** Communicate in the user's language, but keep
-   canonical term names (\`Concentric Border Radius\`, \`Sidechain Ducking\`, \`Rim Light\`) in
-   English in code, prompts, and summaries so every model recognizes them.
+## Broad complaints
 
-## Symptom → Fix-it Recipe router
+These can mean several things. Pick by what you see.
 
-| User complaint | Start with recipe | Key levers |
-| --- | --- | --- |
-${symptomRows.join('\n')}
+${broad.join('\n')}
 
-## Fix-it Recipes
+## Find the word
 
-${recipeBlocks.join('\n\n')}
+${index.join('\n\n')}
+`,
+  };
+  for (const g of groups) {
+    files[`references/${g.file}.md`] = `# ${g.title}
 
-## Craft Lever Reference (${vocab.counts.terms} levers)
-
-Use directly with zero external tools. Each row gives the canonical lever, the vague symptom it
-replaces, the exact mechanism to implement, and the failure mode to block.
-
-${domainTables.join('\n\n')}
-
-## Show the user
-
-Every lever has a page with a live before and after: \`${baseUrl}/t/<id>/\`, for example
-${baseUrl}/t/rim-light/. Link it when the user asks what a term means or has to choose between two.
+${g.terms
+  .map((t) =>
+    [
+      `## ${t.term}`,
+      '',
+      oneLine(t.summary),
+      '',
+      `- **Code:** ${oneLine(t.promptFragment)}`,
+      ...(t.imagePrompt ? [`- **Prompt:** ${oneLine(t.imagePrompt)}`] : []),
+      `- **Right:** ${oneLine(t.naiveVsCraft.craft)}`,
+      `- **Avoid:** ${oneLine(t.pitfall)}`,
+      `- **Page:** ${baseUrl}/t/${t.id}/`,
+    ].join('\n'),
+  )
+  .join('\n\n')}
 `;
+  }
+  return files;
+}
+
+/** Writes the skill into `dir`. Old reference files go first, so a renamed one does not stay behind. */
+function writeSkill(dir: string, files: Record<string, string>): void {
+  rmSync(path.join(dir, 'references'), { recursive: true, force: true });
+  mkdirSync(path.join(dir, 'references'), { recursive: true });
+  for (const [file, text] of Object.entries(files)) writeFileSync(path.join(dir, file), text);
 }
 
 function buildLlmsTxt(
@@ -375,7 +452,7 @@ function buildLlmsTxt(
     '',
     '## For agents',
     '',
-    `- [SKILL.md](${baseUrl}/SKILL.md): every word in one file, with instructions for an agent. Read this one first.`,
+    `- [SKILL.md](${baseUrl}/SKILL.md): finds the word for a complaint and links the file with the details. Read this one first.`,
     `- [vocab.json](${baseUrl}/vocab.json): the full data in ${c.languages} languages. Large, for programs rather than for reading.`,
     '',
     '## Fix-it Recipes',
@@ -445,7 +522,6 @@ async function loadDataset(): Promise<Dataset> {
     countPresentations: presentationModule.countPresentations,
     oneLine: sharedModule.oneLine,
     sharePath: shareModule.sharePath,
-    routeCoreTermIds: sharedModule.routeCoreTermIds,
   };
 }
 
@@ -465,12 +541,9 @@ async function main(): Promise<void> {
 
   mkdirSync(options.outDir, { recursive: true });
   writeFileSync(vocabPath, `${JSON.stringify(vocab)}\n`);
-  const skill = buildSkill(body, options.baseUrl, data.oneLine, data.routeCoreTermIds);
-  writeFileSync(path.join(options.outDir, 'SKILL.md'), skill);
-  if (options.outDir === WEB_PUBLIC) {
-    mkdirSync(REPO_SKILL, { recursive: true });
-    writeFileSync(path.join(REPO_SKILL, 'SKILL.md'), skill);
-  }
+  const skill = buildSkill(body, options.baseUrl, data.oneLine);
+  writeSkill(options.outDir, skill);
+  if (options.outDir === WEB_PUBLIC) writeSkill(REPO_SKILL, skill);
   writeFileSync(
     path.join(options.outDir, 'llms.txt'),
     buildLlmsTxt(body, options.baseUrl, data.oneLine),
