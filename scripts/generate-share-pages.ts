@@ -374,9 +374,8 @@ ${urls.map((url) => `  <url><loc>${esc(`${BASE_URL}/${url}`)}</loc></url>`).join
 );
 write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${BASE_URL}/sitemap.xml\n`);
 
-// The files for agents are made for the CLI package. The site does not offer them.
-for (const file of ['agents', 'SKILL.md', 'llms.txt'])
-  rmSync(path.join(DIST, file), { recursive: true, force: true });
+// The command and MCP server are not released, so the site does not offer their file.
+rmSync(path.join(DIST, 'agents'), { recursive: true, force: true });
 
 process.stderr.write(
   `deepvocab: wrote ${pages.length} share pages, sitemap.xml, robots.txt → ${DIST} (${BASE_PATH})\n`,

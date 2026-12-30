@@ -19,6 +19,14 @@ People who do this for a living have the word: Fresnel, rim light, tabular numer
 
 It covers 3D and images, interfaces and type, game feel, motion, and sound, in English, Chinese, Japanese, Spanish, Korean, French, German and Russian. The terms stay in English everywhere, so a copied prompt names the same thing in every language. It is a static site: no account, no tracking, no server.
 
+## Give it to your agent
+
+```bash
+npx skills add mikasawa/deepvocab
+```
+
+This adds a skill to Claude Code, Codex, Cursor and other agents. Then say what is wrong, such as “this looks plastic”, and the agent looks up the word before it changes anything. For any other agent, give it this link: https://mikasawa.github.io/deepvocab/SKILL.md
+
 ## Does the word really help?
 
 Mostly, in a small test. One model built the same brief twice, with and without the craft words. A model from another company scored both without knowing which was which.

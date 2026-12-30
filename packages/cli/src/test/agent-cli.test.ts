@@ -26,6 +26,7 @@ import { ALL_TERMS, DOMAINS, TERM_BY_ID } from '@deepvocab/core/data/domains';
 import { FAULTS } from '@deepvocab/core/data/faults';
 import { GUIDED_PATHS } from '@deepvocab/core/data/paths';
 import { SPECIMEN_CATALOG } from '@deepvocab/core/data/specimens';
+import { DEFAULT_PUBLIC_URL } from '@deepvocab/core/lib/shared';
 import { loadLocalePack } from '@deepvocab/core/i18n/loader';
 import { localePack as RU } from '@deepvocab/core/i18n/locales/ru';
 import { tPath, tTerm } from '@deepvocab/core/i18n/types';
@@ -227,9 +228,13 @@ describe('generate-agent-assets', () => {
     expect(skill).toContain('Pitfall Gate');
     expect(skill).toContain('Separate CODE vs IMAGE / VIDEO strictly');
     expect(skill).not.toContain('npx');
-    expect(skill).toContain('translate_symptom(symptom)');
-    expect(skill).toContain('compose_prompt_pack(termIds, format)');
-    expect(skill).toContain('get_trigger_phrase');
+    // The command and MCP server are not released: the skill must not send an agent to them.
+    expect(skill).not.toMatch(/MCP|get_trigger_phrase|`deepvocab /);
+    // The copy people install from the repository is this same file.
+    const installed = path.join(ROOT, 'skills/deepvocab/SKILL.md');
+    expect(readFileSync(installed, 'utf8')).toBe(
+      skill.replaceAll('https://example.test', DEFAULT_PUBLIC_URL),
+    );
     // Must stay an executable agent skill — no human install manual or single-language leaks.
     expect(skill).not.toContain('curl -fsSLO');
     expect(skill).not.toContain('claude mcp add');
@@ -244,8 +249,8 @@ describe('generate-agent-assets', () => {
   it('writes llms.txt with links, domains, specimens and paths', () => {
     const llms = readFileSync(path.join(outDir, 'llms.txt'), 'utf8');
     expect(llms.startsWith('# DeepVocab\n')).toBe(true);
-    expect(llms).toContain('get_trigger_phrase');
-    for (const link of ['/SKILL.md', '/vocab.json', '/agents/deepvocab.mjs']) {
+    expect(llms).not.toMatch(/MCP|agents\/deepvocab/);
+    for (const link of ['/SKILL.md', '/vocab.json']) {
       expect(llms).toContain(`https://example.test${link}`);
     }
     for (const d of DOMAINS) expect(llms).toContain(d.name);

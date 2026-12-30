@@ -23,6 +23,7 @@ export default defineConfig({
       'packages/cli/LICENSE',
       'apps/web/public/vocab.json',
       'apps/web/public/SKILL.md',
+      'skills/**',
       'apps/web/public/llms.txt',
       'apps/web/public/agents/**',
       'apps/web/public/ab-proofs/**',

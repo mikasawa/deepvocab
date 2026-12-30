@@ -2,7 +2,8 @@
  * Generates the static "Use with your agent" assets from the live dataset:
  *
  *   apps/web/public/vocab.json — v2 dataset (CLI + MCP data source)
- *   apps/web/public/SKILL.md   — Claude Code / Codex / Cursor skill
+ *   apps/web/public/SKILL.md   — the agent skill, one link for any agent
+ *   skills/deepvocab/SKILL.md  — the same file, where `npx skills add` looks for it
  *   apps/web/public/llms.txt   — LLM-indexable site overview
  *
  * Zero dependencies — runs on plain Node 22.15+ / 24 (native type stripping):
@@ -29,6 +30,9 @@ import type {
   VocabTerm,
 } from '../packages/core/src/types/vocab.ts';
 
+const WEB_PUBLIC = path.join(ROOT, 'apps', 'web', 'public');
+const REPO_SKILL = path.join(ROOT, 'skills', 'deepvocab');
+
 // ─── CLI args ───────────────────────────────────────────────────────────────
 
 interface Options {
@@ -37,7 +41,7 @@ interface Options {
 }
 
 function parseArgs(argv: readonly string[], defaultBaseUrl: string): Options {
-  let outDir = path.join(ROOT, 'apps', 'web', 'public');
+  let outDir = WEB_PUBLIC;
   let baseUrl = process.env.DEEPVOCAB_BASE_URL ?? defaultBaseUrl;
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -239,6 +243,7 @@ function resolveGeneratedAt(vocabPath: string, contentHash: string): string {
 
 function buildSkill(
   vocab: VocabBody,
+  baseUrl: string,
   oneLine: (text: string) => string,
   routeCoreTermIds: Dataset['routeCoreTermIds'],
 ): string {
@@ -349,16 +354,10 @@ replaces, the exact mechanism to implement, and the failure mode to block.
 
 ${domainTables.join('\n\n')}
 
-## Optional CLI / MCP lookup
+## Show the user
 
-This skill works 100% standalone with zero tool calls. If the \`deepvocab\` MCP server is connected
-or \`deepvocab\` is available and you want a ready-made \`--format image\` prompt anchored to
-a subject, a full \`coding-brief\`, or localized copy:
-
-- **MCP server (SDK v2, stdio & Streamable HTTP):** \`deepvocab mcp\` (or \`--http --port 3847\`) — works in Claude Code, Codex CLI, Cursor, VS Code (Copilot), Gemini CLI, OpenCode, Windsurf, Zed, and any MCP client.
-- **MCP tools (8, read-only, Zod v4 structured):** \`get_trigger_phrase(query, mode)\` · \`translate_symptom(symptom)\` · \`list_paths(pathId, format, subject)\` · \`audit_prompt(text, mode)\` · \`get_term(slug)\` · \`search_terms(query, domain, level)\` · \`compose_prompt_pack(termIds, format)\` · \`list_domains()\`
-- **MCP resources, prompts & skills:** \`deepvocab://atlas/overview\` · \`deepvocab://terms/{slug}\` · \`deepvocab://paths/{id}/{format}\` · \`deepvocab://domains/{domainId}\` · prompts \`diagnose-and-fix\`, \`craft-review\`, \`image-prompt\`, \`coding-brief\`, \`audit-draft\` · MCP Skills extension \`skill://deepvocab/SKILL.md\`
-- **CLI:** \`deepvocab phrase "<symptom>" [--mode code|image]\` · \`deepvocab path <id> --format image --subject "<scene>"\` · \`deepvocab audit "<draft>" [--mode code|image]\`
+Every lever has a page with a live before and after: \`${baseUrl}/t/<id>/\`, for example
+${baseUrl}/t/rim-light/. Link it when the user asks what a term means or has to choose between two.
 `;
 }
 
@@ -368,19 +367,16 @@ function buildLlmsTxt(
   oneLine: (text: string) => string,
 ): string {
   const c = vocab.counts;
-  const v = vocab.presentation;
-  const [budgetMin, budgetMax] = v.routePromptBudget;
   const terms = new Map(vocab.terms.map((t) => [t.id, t]));
   const lines = [
     '# DeepVocab',
     '',
-    `> Open-source, ${c.languages}-language craft instrument for precise AI prompts: ${c.terms} curated levers, every one interactive — ${v.scenes3d} real-time WebGL2 PBR 3D scenes + ${v.labs} real-math live labs across ${c.domains} domains. ${c.paths} Fix-it Recipes turn vague complaints ("looks plastic", "feels floaty") into a focused ${budgetMin}–${budgetMax} term prompt, an observable image prompt and a coding-agent brief. Fully static, no backend.`,
+    `> A dictionary of ${c.terms} craft words for 3D and images, interfaces, game feel, motion and sound. Search by what looks wrong ("looks plastic", "feels floaty") and get the exact word, a line for the prompt and the usual mistake. Every word has a live before and after. Free, no account, ${c.languages} languages.`,
     '',
-    '## Agent access',
+    '## For agents',
     '',
-    `- [SKILL.md](${baseUrl}/SKILL.md): Agent Skill (Claude Code, Codex, Cursor, Gemini CLI, VS Code, OpenCode) with the craft precision protocol and recipe router`,
-    `- [vocab.json](${baseUrl}/vocab.json): full v2 dataset (terms, recipes, symptom→recipe faults, specimens, domains, ${c.languages}-language overlays)`,
-    `- [deepvocab.mjs](${baseUrl}/agents/deepvocab.mjs) — use \`phrase\` (CLI) or \`get_trigger_phrase\` (MCP) for a one-line code or image prompt from a term or symptom. Use \`translate\` then \`path\` for multi-step fixes.`,
+    `- [SKILL.md](${baseUrl}/SKILL.md): every word in one file, with instructions for an agent. Read this one first.`,
+    `- [vocab.json](${baseUrl}/vocab.json): the full data in ${c.languages} languages. Large, for programs rather than for reading.`,
     '',
     '## Fix-it Recipes',
     '',
@@ -469,10 +465,12 @@ async function main(): Promise<void> {
 
   mkdirSync(options.outDir, { recursive: true });
   writeFileSync(vocabPath, `${JSON.stringify(vocab)}\n`);
-  writeFileSync(
-    path.join(options.outDir, 'SKILL.md'),
-    buildSkill(body, data.oneLine, data.routeCoreTermIds),
-  );
+  const skill = buildSkill(body, options.baseUrl, data.oneLine, data.routeCoreTermIds);
+  writeFileSync(path.join(options.outDir, 'SKILL.md'), skill);
+  if (options.outDir === WEB_PUBLIC) {
+    mkdirSync(REPO_SKILL, { recursive: true });
+    writeFileSync(path.join(REPO_SKILL, 'SKILL.md'), skill);
+  }
   writeFileSync(
     path.join(options.outDir, 'llms.txt'),
     buildLlmsTxt(body, options.baseUrl, data.oneLine),
